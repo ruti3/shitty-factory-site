@@ -61,15 +61,21 @@
       '<div class="v-frame"><div class="v-pic" id="v-pic"></div><p class="v-sub" id="v-sub"></p></div>' +
       '<div class="v-side"><p class="v-count" id="v-count"></p><h2 class="v-beat" id="v-beat"></h2><p class="v-desc" id="v-desc"></p>' +
       '<div class="v-nav"><button class="btn ghost" id="v-prev" type="button">Previous</button><button class="btn" id="v-next" type="button">Next card</button></div>' +
-      (j.sb_changes_left > 0 ? '<button class="v-change" id="v-change" type="button">Change this card</button>' : "") + "</div></div>" + strip;
+      (j.sb_changes_left > 0 ? '<button class="v-change" id="v-change" type="button">Change this card</button>' +
+        '<div class="v-ask" id="v-ask" hidden><textarea class="ask" id="v-ask-t" maxlength="280"></textarea>' +
+        '<p class="err" id="v-ask-err" role="alert"></p><div class="say"><button class="btn ghost" id="v-ask-go" type="button">Send change</button></div></div>' : "") + "</div></div>" + strip;
   }
   function wireViewer(j) {
     var v = document.getElementById("viewer"); if (!v) return;
-    var cards = (j.storyboard && j.storyboard.cards) || [], i = 0;
+    var cards = (j.storyboard && j.storyboard.cards) || [], i = 0, cur = -1;
     var dots = document.querySelectorAll("#v-dots button");
     function show(n) {
       i = Math.max(0, Math.min(cards.length - 1, n)); var c = cards[i];
-      var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
+      var line = c.beat === "black_cta" ? "" : ((j.script && j.script[BEAT_LINE[c.beat]]) || "");
+      var ask = document.getElementById("v-ask");
+      if (ask && cur !== i) { ask.hidden = true; document.getElementById("v-ask-t").value = ""; document.getElementById("v-ask-err").textContent = ""; }
+      cur = i;
+      var ta = document.getElementById("v-ask-t"); if (ta) ta.placeholder = "What should be different in card " + (i + 1) + "?";
       document.getElementById("v-pic").innerHTML = c.sketch || "";
       document.getElementById("v-sub").textContent = line;
       document.getElementById("v-sub").hidden = !line;
@@ -88,13 +94,20 @@
     };
     dots.forEach(function (d) { d.onclick = function () { show(+d.getAttribute("data-i")); }; });
     var vc = document.getElementById("v-change");
-    if (vc) vc.onclick = function () {
-      var t = document.getElementById("chg"); if (!t) return;
-      var tag = "Card " + (i + 1) + ": ";
-      if (t.value.indexOf(tag) < 0) t.value = (t.value.trim() ? t.value.trim() + " " : "") + tag;
-      t.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(function () { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }, 350);
-    };
+    if (vc) {
+      var box = document.getElementById("v-ask"), t = document.getElementById("v-ask-t"), er = document.getElementById("v-ask-err"), go = document.getElementById("v-ask-go");
+      vc.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) t.focus(); };
+      go.onclick = function () {
+        var txt = t.value.trim(); if (!txt) { er.textContent = "Write what should change."; return; }
+        go.disabled = true; er.textContent = "";
+        post("/api/job/" + token + "/change", { text: "Card " + (i + 1) + ": " + txt }).then(function (d) {
+          go.disabled = false;
+          if (d.errors) { er.textContent = d.errors.join(" "); return; }
+          setView("written"); poll(true);
+        }).catch(function () { go.disabled = false; er.textContent = "Couldn't reach the factory. Try again."; });
+      };
+      t.addEventListener("keydown", function (e) { e.stopPropagation(); });
+    }
     v.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(i + 1); else if (e.key === "ArrowLeft") show(i - 1); });
     if (cards.length) show(0);
   }
