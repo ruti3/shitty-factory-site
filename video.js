@@ -16,6 +16,10 @@
   function viewKey() { return "sf_view_" + token; }
   function getView() { try { return sessionStorage.getItem(viewKey()) || "written"; } catch (e) { return "written"; } }
   function setView(v) { try { sessionStorage.setItem(viewKey(), v); } catch (e) {} }
+  function counterHtml(j) {
+    var n = Math.max(0, j.sb_changes_left || 0);
+    return '<span class="sb-count' + (n ? "" : " none") + '"><b>' + n + "</b> free change" + (n === 1 ? "" : "s") + " left</span>";
+  }
   function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
 
   var STAGES = [["draw", "Drawing"], ["check", "Checking"], ["render", "Rendering"], ["final", "Final check"]];
@@ -112,7 +116,7 @@
     if (st === "storyboarding") {
       h += "<h1>Writing your plan</h1><p class=\"sub\">This takes about 20 seconds.</p>" + progressHtml(j.progress, "Writing your plan");
     } else if (st === "storyboard_ready" && getView() === "written") {
-      h += "<h1>Your written visualboard</h1><p class=\"sub\">Read the plan, scene by scene. Want something different? Change it, " + j.sb_changes_left + " free changes left.</p>";
+      h += "<h1>Your written visualboard</h1><p class=\"sub\">Read the plan, scene by scene.</p>" + '<div class="sb-bar">' + counterHtml(j) + "</div>";
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
       h += '<div class="panel"><ol class="wb">' + ((j.storyboard && j.storyboard.cards) || []).map(function (c, i) {
         var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
@@ -129,7 +133,8 @@
           '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the plan</button></div></div>';
       }
     } else if (st === "storyboard_ready") {
-      h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card. Want something different? Change it, " + j.sb_changes_left + ' free changes left. <a href="#" id="wb-back">Back to the written version</a></p>';
+      h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card.</p>" +
+        '<div class="sb-bar"><button class="btn ghost sb-back" id="wb-back" type="button">\u2190 <span class="lg">Back to the </span>written version</button>' + counterHtml(j) + "</div>";
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
       if (j.drawing) { h += progressHtml(j.progress, "Drawing your cards"); }
       else h += '<div class="panel">' + viewerHtml(j) + "</div>";
