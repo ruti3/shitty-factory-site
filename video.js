@@ -102,7 +102,7 @@
   function gateHtml(j) {
     var first = (j.storyboard && j.storyboard.cards || [])[0];
     var sk = first && first.sketch ? '<div class="sk">' + first.sketch + "</div>" : "";
-    return '<section class="gate"><div class="lock">' + sk + '<b><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></b></div>' +
+    return '<section class="gate" hidden><div class="lock">' + sk + '<b><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></b></div>' +
       '<div><p class="gate-k">Storyboard looks right?</p><h2>Now let\'s make it a real reel.</h2><p>Voice, music, animation, the works. You watch it render, then download the MP4.</p>' +
       '<button class="btn" id="get" type="button">Get my video</button>' +
       '<p class="fine">$3 once. Includes ' + j.fixes_left + " fixes after you watch it. If we can't make it, you don't pay.</p></div></section>" +
