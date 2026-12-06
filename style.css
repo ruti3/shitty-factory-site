@@ -1150,3 +1150,18 @@ body.bath { background-image: none; background-color: #fff; }
 .bath .brand .bmark { width: 2.2em; margin: -0.35em -0.1em -0.25em -0.05em; }
 .bath footer .brand .bmark path:first-child { stroke: #F3EBD8; }
 @media (max-width: 480px) { .bath .brand .bmark { width: 2em; } }
+
+/* 5-step timeline (script, written visualboard, visualboard, render video, review) */
+.bath .tl { max-width: 460px; }
+.bath .tl li { line-height: 1.15; padding: 0 2px; }
+@media (max-width: 480px) { .bath .tl { max-width: 100%; } .bath .tl li { font-size: .66rem; } }
+/* written visualboard */
+.wb { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.wb li { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 2px var(--line); }
+.wb-n { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--night); color: var(--gold); font-size: .9rem; }
+.wb p { margin: 0; }
+.wb-beat { font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+.wb-pic { font-size: 1.05rem; font-weight: 600; margin-top: 2px !important; }
+.wb-line { margin-top: 6px !important; font-style: italic; color: var(--ink-soft); }
+@media (max-width: 480px) { body:not(.bath) .tl { gap: 4px; } body:not(.bath) .tl li { gap: 5px; font-size: .82rem; } body:not(.bath) .tl li + li::before { width: 8px; } }
+@media (max-width: 360px) { body:not(.bath) .tl li + li::before { width: 3px; } body:not(.bath) .tl li { font-size: .74rem; gap: 4px; } body:not(.bath) .tl b { width: 22px; height: 22px; } }

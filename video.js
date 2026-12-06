@@ -10,6 +10,12 @@
   function post(path, body) {
     return fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json(); });
   }
+  // owner-only paywall skip: open the page once with &owner to save your admin password on this browser
+  var OWNER_Q = /[?&]owner\b/.test(location.search);
+  function ownerKey() { try { return localStorage.getItem("sf_ak") || ""; } catch (e) { return ""; } }
+  function viewKey() { return "sf_view_" + token; }
+  function getView() { try { return sessionStorage.getItem(viewKey()) || "written"; } catch (e) { return "written"; } }
+  function setView(v) { try { sessionStorage.setItem(viewKey(), v); } catch (e) {} }
   function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
 
   var STAGES = [["draw", "Drawing"], ["check", "Checking"], ["render", "Rendering"], ["final", "Final check"]];
@@ -32,7 +38,7 @@
   }
 
   function stepsHtml(cur) {
-    var names = ["Your lines", "Storyboard", "Your video", "Fixes"];
+    var names = ["Script", "Written visualboard", "Visualboard", "Render video", "Review"];
     return '<ol class="tl" aria-label="Steps">' + names.map(function (n, i) {
       var k = i + 1;
       return '<li class="' + (k < cur ? "done" : k === cur ? "on" : "") + '"' + (k === cur ? ' aria-current="step"' : "") + '><b>' + (k < cur ? "\u2713" : k) + "</b><span>" + n + "</span></li>";
@@ -105,10 +111,27 @@
     var h = "", st = j.status;
     if (st === "storyboarding") {
       h += "<h1>Sketching your storyboard</h1><p class=\"sub\">This takes about a minute.</p>" + progressHtml(j.progress, "Sketching your storyboard");
+    } else if (st === "storyboard_ready" && getView() === "written") {
+      h += "<h1>Your written visualboard</h1><p class=\"sub\">Read the plan, scene by scene. Want something different? Change it, " + j.sb_changes_left + " free changes left.</p>";
+      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
+      h += '<div class="panel"><ol class="wb">' + ((j.storyboard && j.storyboard.cards) || []).map(function (c, i) {
+        var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
+        return '<li><b class="wb-n">' + (i + 1) + '</b><div><p class="wb-beat">' + esc(BEAT_NAME[c.beat] || "Card") + "</p><p class=\"wb-pic\">" + esc(c.picture) + "</p>" +
+          (line ? '<p class="wb-line">\u201c' + esc(line) + "\u201d</p>" : "") + "</div></li>";
+      }).join("") + '</ol><div class="say"><button class="btn" id="wb-go" type="button">Looks good, draw it</button></div></div>';
+      if (j.sb_changes_left > 0) {
+        h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
+          '<textarea class="ask" id="chg" maxlength="300" placeholder="Scene 3: make the cat bigger. Scene 1: put it in a kitchen."></textarea>' +
+          '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the plan</button></div></div>';
+      }
     } else if (st === "storyboard_ready") {
-      h += "<h1>Your storyboard</h1><p class=\"sub\">Flip through the plan, card by card. Want something different? Change it, " + j.sb_changes_left + " free changes left.</p>";
+      h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card. Want something different? Change it, " + j.sb_changes_left + ' free changes left. <a href="#" id="wb-back">Back to the written version</a></p>';
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
       h += '<div class="panel">' + viewerHtml(j) + "</div>";
+      if (OWNER_Q && !ownerKey()) {
+        h += '<div class="panel"><label for="ak" style="font-weight:650">Owner password (skips payment on this browser)</label>' +
+          '<input type="password" id="ak" autocomplete="current-password"><div class="say"><button class="btn ghost" id="ak-go" type="button">Save</button></div></div>';
+      }
       if (j.sb_changes_left > 0) {
         h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
           '<textarea class="ask" id="chg" maxlength="300" placeholder="Card 3: make the cat bigger. Card 1: put the scene in a kitchen."></textarea>' +
@@ -140,15 +163,34 @@
     } else {
       h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="btn inline" href="./">Start a new one</a></p>';
     }
-    var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
+    var step = { storyboarding: 2, storyboard_ready: getView() === "written" ? 2 : 3, rendering: 4, done: 5 }[st];
     app.innerHTML = '<div class="reveal">' + (step ? stepsHtml(step) : "") + h + "</div>";
     wire(j);
   }
 
   function wire(j) {
     wireViewer(j);
+    var wg = document.getElementById("wb-go");
+    if (wg) wg.onclick = function () { setView("visual"); render(j); window.scrollTo(0, 0); };
+    var wbk = document.getElementById("wb-back");
+    if (wbk) wbk.onclick = function (e) { e.preventDefault(); setView("written"); render(j); window.scrollTo(0, 0); };
+    var akg = document.getElementById("ak-go");
+    if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", document.getElementById("ak").value.trim()); } catch (e) {} render(j); };
     var get = document.getElementById("get"), sheet = document.getElementById("sheet");
-    if (get && sheet) {
+    if (get && ownerKey()) {
+      get.textContent = "Generate video (owner, free)";
+      get.onclick = function () {
+        get.disabled = true;
+        fetch(api + "/api/admin/job/" + token + "/free", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Key": ownerKey() }, body: "{}" })
+          .then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); })
+          .then(function (x) {
+            get.disabled = false;
+            if (x[0] === 403) { try { localStorage.removeItem("sf_ak"); } catch (e) {} alert("Wrong owner password. Open the page with &owner to enter it again."); return; }
+            if (x[1].error) { alert(x[1].error); return; }
+            poll(true);
+          }).catch(function () { get.disabled = false; });
+      };
+    } else if (get && sheet) {
       get.onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", ""); };
       document.getElementById("sheet-x").onclick = function () { if (sheet.close) sheet.close(); else sheet.removeAttribute("open"); };
       sheet.addEventListener("click", function (e) { if (e.target === sheet && sheet.close) sheet.close(); });
@@ -169,6 +211,7 @@
         post(path, { text: t }).then(function (d) {
           b.disabled = false;
           if (d.errors) { err.textContent = d.errors.join(" "); return; }
+          if (path.indexOf("/change") > 0) setView("written");
           poll(true);
         }).catch(function () { b.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
       };
