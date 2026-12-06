@@ -110,7 +110,7 @@
   function render(j) {
     var h = "", st = j.status;
     if (st === "storyboarding") {
-      h += "<h1>Sketching your storyboard</h1><p class=\"sub\">This takes about a minute.</p>" + progressHtml(j.progress, "Sketching your storyboard");
+      h += "<h1>Writing your plan</h1><p class=\"sub\">This takes about 20 seconds.</p>" + progressHtml(j.progress, "Writing your plan");
     } else if (st === "storyboard_ready" && getView() === "written") {
       h += "<h1>Your written visualboard</h1><p class=\"sub\">Read the plan, scene by scene. Want something different? Change it, " + j.sb_changes_left + " free changes left.</p>";
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
@@ -127,7 +127,8 @@
     } else if (st === "storyboard_ready") {
       h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card. Want something different? Change it, " + j.sb_changes_left + ' free changes left. <a href="#" id="wb-back">Back to the written version</a></p>';
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
-      h += '<div class="panel">' + viewerHtml(j) + "</div>";
+      if (j.drawing) { h += progressHtml(j.progress, "Drawing your cards"); }
+      else h += '<div class="panel">' + viewerHtml(j) + "</div>";
       if (OWNER_Q && !ownerKey()) {
         h += '<div class="panel"><label for="ak" style="font-weight:650">Owner password (skips payment on this browser)</label>' +
           '<input type="password" id="ak" autocomplete="current-password"><div class="say"><button class="btn ghost" id="ak-go" type="button">Save</button></div></div>';
@@ -137,7 +138,7 @@
           '<textarea class="ask" id="chg" maxlength="300" placeholder="Card 3: make the cat bigger. Card 1: put the scene in a kitchen."></textarea>' +
           '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the storyboard</button></div></div>';
       }
-      h += gateHtml(j);
+      if (!j.drawing) h += gateHtml(j);
     } else if (st === "rendering") {
       h += "<h1>Making your video</h1><p class=\"sub\">Paid and on its way.</p>" + progressHtml(j.progress, "Starting");
     } else if (st === "done") {
@@ -229,10 +230,10 @@
     if (!api || !token) { app.innerHTML = '<h1>Demo mode</h1><p class="sub">Open this page from your video link.</p>'; return; }
     get("/api/job/" + token).then(function (j) {
       if (j.error) { app.innerHTML = '<h1>Link not found</h1><p class="sub">Check your email for the right link.</p>'; return; }
-      var sig = JSON.stringify([j.status, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
+      var sig = JSON.stringify([j.status, j.drawing, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
       var typing = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
       if (force || sig !== last) { if (!typing || force) { last = sig; render(j); } }
-      var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0;
+      var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0 || j.drawing;
       timer = setTimeout(poll, live ? 2000 : 8000);
     }).catch(function () { timer = setTimeout(poll, 5000); });
   }
