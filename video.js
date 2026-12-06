@@ -1,0 +1,197 @@
+// Private video page: storyboard review, paywall, render progress, download, fixes.
+(function () {
+  var api = (window.FACTORY && window.FACTORY.api) || "";
+  var token = new URLSearchParams(location.search).get("t") || "";
+  var app = document.getElementById("app");
+  var last = null, timer = null, busy = false;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function get(path) { return fetch(api + path).then(function (r) { return r.json(); }); }
+  function post(path, body) {
+    return fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json(); });
+  }
+  function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
+
+  var STAGES = [["draw", "Drawing"], ["check", "Checking"], ["render", "Rendering"], ["final", "Final check"]];
+
+  function scriptHtml(s) {
+    var rows = [["Question", s.question], ["Teaser", s.teaser], ["Answer", s.answer], ["Call to action", s.cta]];
+    return '<ul class="script-lines">' + rows.filter(function (r) { return r[1]; }).map(function (r) { return "<li><b>" + r[0] + "</b> " + esc(r[1]) + "</li>"; }).join("") + "</ul>";
+  }
+
+  function progressHtml(p, fallback) {
+    p = p || { label: fallback, pct: null, eta_s: null, stage: "draw" };
+    var idx = STAGES.map(function (x) { return x[0]; }).indexOf(p.stage);
+    var pct = typeof p.pct === "number" ? p.pct : null;
+    var stages = STAGES.map(function (x, i) { return '<li class="' + (i < idx ? "done" : i === idx ? "on" : "") + '">' + x[1] + "</li>"; }).join("");
+    return '<div class="panel"><div class="progress-wrap">' +
+      '<div class="progress-label"><span><i class="pulse"></i>' + esc(p.label) + "</span><span>" + (p.eta_s ? "about " + secs(p.eta_s) + " left" : "") + "</span></div>" +
+      '<div class="bar big" role="progressbar" aria-valuemin="0" aria-valuemax="100"' + (pct != null ? ' aria-valuenow="' + pct + '"' : "") + '><i style="width:' + (pct != null ? Math.max(4, pct) : 12) + '%"></i></div>' +
+      '<ul class="stages">' + stages + "</ul></div>" +
+      '</div>';
+  }
+
+  function stepsHtml(cur) {
+    var names = ["Your lines", "Storyboard", "Your video", "Fixes"];
+    return '<ol class="tl" aria-label="Steps">' + names.map(function (n, i) {
+      var k = i + 1;
+      return '<li class="' + (k < cur ? "done" : k === cur ? "on" : "") + '"' + (k === cur ? ' aria-current="step"' : "") + '><b>' + (k < cur ? "\u2713" : k) + "</b><span>" + n + "</span></li>";
+    }).join("") + "</ol>";
+  }
+
+  var BEAT_LINE = { question: "question", tease: "teaser", answer: "answer", punch: "answer", black_cta: "cta" };
+  var BEAT_NAME = { question: "The question", tease: "The teaser", answer: "The answer", punch: "The punch", black_cta: "The call to action" };
+  function viewerHtml(j) {
+    var cards = (j.storyboard && j.storyboard.cards) || [];
+    var strip = '<div class="v-dots" id="v-dots" role="tablist" aria-label="All cards">' + cards.map(function (c, i) {
+      return '<button type="button" role="tab" data-i="' + i + '" aria-label="Card ' + (i + 1) + '">' +
+        (c.sketch ? '<img alt="" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.sketch) + '">' : "") + "<b>" + (i + 1) + "</b></button>";
+    }).join("") + "</div>";
+    return '<div class="viewer" id="viewer" data-n="' + cards.length + '" tabindex="0" aria-label="Storyboard, card by card">' +
+      '<div class="v-frame"><div class="v-pic" id="v-pic"></div><p class="v-sub" id="v-sub"></p></div>' +
+      '<div class="v-side"><p class="v-count" id="v-count"></p><h2 class="v-beat" id="v-beat"></h2><p class="v-desc" id="v-desc"></p>' +
+      '<div class="v-nav"><button class="btn ghost" id="v-prev" type="button">Previous</button><button class="btn" id="v-next" type="button">Next card</button></div>' +
+      (j.sb_changes_left > 0 ? '<button class="v-change" id="v-change" type="button">Change this card</button>' : "") + "</div></div>" + strip;
+  }
+  function wireViewer(j) {
+    var v = document.getElementById("viewer"); if (!v) return;
+    var cards = (j.storyboard && j.storyboard.cards) || [], i = 0;
+    var dots = document.querySelectorAll("#v-dots button");
+    function show(n) {
+      i = Math.max(0, Math.min(cards.length - 1, n)); var c = cards[i];
+      var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
+      document.getElementById("v-pic").innerHTML = c.sketch || "";
+      document.getElementById("v-sub").textContent = line;
+      document.getElementById("v-sub").hidden = !line;
+      document.getElementById("v-count").textContent = "Card " + (i + 1) + " of " + cards.length;
+      document.getElementById("v-beat").textContent = (BEAT_NAME[c.beat] || "Card");
+      document.getElementById("v-desc").textContent = c.picture;
+      document.getElementById("v-prev").disabled = i === 0;
+      var nx = document.getElementById("v-next"), last = i === cards.length - 1;
+      nx.disabled = false; nx.textContent = last ? "Generate video" : "Next card"; nx.classList.toggle("final", last);
+      dots.forEach(function (d, k) { d.setAttribute("aria-selected", k === i ? "true" : "false"); });
+    }
+    document.getElementById("v-prev").onclick = function () { show(i - 1); };
+    document.getElementById("v-next").onclick = function () {
+      if (i === cards.length - 1) { var g = document.getElementById("get"); if (g) g.click(); return; }
+      show(i + 1);
+    };
+    dots.forEach(function (d) { d.onclick = function () { show(+d.getAttribute("data-i")); }; });
+    var vc = document.getElementById("v-change");
+    if (vc) vc.onclick = function () {
+      var t = document.getElementById("chg"); if (!t) return;
+      var tag = "Card " + (i + 1) + ": ";
+      if (t.value.indexOf(tag) < 0) t.value = (t.value.trim() ? t.value.trim() + " " : "") + tag;
+      t.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }, 350);
+    };
+    v.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(i + 1); else if (e.key === "ArrowLeft") show(i - 1); });
+    if (cards.length) show(0);
+  }
+
+  function gateHtml(j) {
+    var first = (j.storyboard && j.storyboard.cards || [])[0];
+    var sk = first && first.sketch ? '<div class="sk">' + first.sketch + "</div>" : "";
+    return '<section class="gate"><div class="lock">' + sk + '<b><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></b></div>' +
+      '<div><p class="gate-k">Storyboard looks right?</p><h2>Now let\'s make it a real reel.</h2><p>Voice, music, animation, the works. You watch it render, then download the MP4.</p>' +
+      '<button class="btn" id="get" type="button">Get my video</button>' +
+      '<p class="fine">$3 once. Includes ' + j.fixes_left + " fixes after you watch it. If we can't make it, you don't pay.</p></div></section>" +
+      '<dialog class="sheet" id="sheet" aria-labelledby="sheet-h"><div class="sheet-in"><h2 id="sheet-h">Unlock your video</h2>' +
+      '<div class="amount">$3<small>once, no account</small></div><ul><li>Up to 20 seconds, vertical, with voice and music</li><li>' + j.fixes_left + ' fixes after you watch it</li><li>If we can\'t make it, you don\'t pay</li></ul>' +
+      '<button class="btn wide" id="pay" type="button">Continue to payment</button><p class="secure">Secure checkout on the next page.</p><button class="close" id="sheet-x" type="button">Keep editing</button></div></dialog>';
+  }
+
+  function render(j) {
+    var h = "", st = j.status;
+    if (st === "storyboarding") {
+      h += "<h1>Sketching your storyboard</h1><p class=\"sub\">This takes about a minute.</p>" + progressHtml(j.progress, "Sketching your storyboard");
+    } else if (st === "storyboard_ready") {
+      h += "<h1>Your storyboard</h1><p class=\"sub\">Flip through the plan, card by card. Want something different? Change it, " + j.sb_changes_left + " free changes left.</p>";
+      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
+      h += '<div class="panel">' + viewerHtml(j) + "</div>";
+      if (j.sb_changes_left > 0) {
+        h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
+          '<textarea class="ask" id="chg" maxlength="300" placeholder="Card 3: make the cat bigger. Card 1: put the scene in a kitchen."></textarea>' +
+          '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the storyboard</button></div></div>';
+      }
+      h += gateHtml(j);
+    } else if (st === "rendering") {
+      h += "<h1>Making your video</h1><p class=\"sub\">Paid and on its way.</p>" + progressHtml(j.progress, "Starting");
+    } else if (st === "done") {
+      var v = j.versions[j.versions.length - 1];
+      h += "<h1>Your video is ready</h1><p class=\"sub\">" + v.seconds.toFixed(0) + " seconds. Download it and post it.</p>";
+      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
+      h += '<div class="player"><video controls playsinline preload="metadata" src="' + api + "/api/job/" + token + "/video/" + v.n + '"></video></div>' +
+        '<label class="check" style="justify-content:center"><input type="checkbox" id="feat"' + (j.feature_ok ? " checked" : "") + '> <span>Feature my video on Curio Shitty <em>(you can change your mind)</em></span></label>' +
+        '<div id="feat-handle" style="max-width:340px;margin:0 auto 16px"' + (j.feature_ok ? "" : " hidden") + '><input type="text" id="handle" maxlength="31" placeholder="Instagram handle to tag (optional)" value="' + esc(j.handle) + '"></div>' +
+        '<div class="say" style="justify-content:center"><a class="btn inline" href="' + api + "/api/job/" + token + "/video/" + v.n + '?download=1" download>Download the MP4</a></div>';
+      if (j.fixes_left > 0) {
+        h += '<div class="panel" style="margin-top:24px"><label for="fix" style="font-weight:650">Want a fix? ' + j.fixes_left + " left, included.</label>" +
+          '<p class="sub" style="margin:4px 0 8px">The picture, or the voice: slower, faster, a longer pause, a word said differently.</p>' +
+          '<textarea class="ask" id="fix" maxlength="300" placeholder="Say the answer slower and make the toilet bigger."></textarea>' +
+          '<p class="err" id="fix-err" role="alert"></p><div class="say"><button class="btn ghost" id="fix-go">Fix it</button></div></div>';
+      } else {
+        h += '<p class="sub" style="text-align:center;margin-top:20px">You used both fixes. Want another take? <a href="./">Start a new one.</a></p>';
+      }
+    } else if (st === "too_long") {
+      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="btn inline" href="./">Edit your lines</a></p>';
+    } else if (st === "failed") {
+      h += "<h1>We couldn't finish this one</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="btn inline" href="./">Start a new one</a></p>';
+    } else {
+      h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="btn inline" href="./">Start a new one</a></p>';
+    }
+    var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
+    app.innerHTML = '<div class="reveal">' + (step ? stepsHtml(step) : "") + h + "</div>";
+    wire(j);
+  }
+
+  function wire(j) {
+    wireViewer(j);
+    var get = document.getElementById("get"), sheet = document.getElementById("sheet");
+    if (get && sheet) {
+      get.onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", ""); };
+      document.getElementById("sheet-x").onclick = function () { if (sheet.close) sheet.close(); else sheet.removeAttribute("open"); };
+      sheet.addEventListener("click", function (e) { if (e.target === sheet && sheet.close) sheet.close(); });
+    }
+    var pay = document.getElementById("pay");
+    if (pay) pay.onclick = function () {
+      pay.disabled = true; pay.textContent = "Opening checkout...";
+      post("/api/job/" + token + "/checkout").then(function (d) {
+        if (d.url) location.href = d.url; else { pay.disabled = false; pay.textContent = "Continue to payment"; alert(d.error || "Checkout isn't available right now."); }
+      }).catch(function () { pay.disabled = false; pay.textContent = "Continue to payment"; });
+    };
+    function ask(btnId, areaId, errId, path) {
+      var b = document.getElementById(btnId); if (!b) return;
+      b.onclick = function () {
+        var t = document.getElementById(areaId).value.trim(), err = document.getElementById(errId);
+        if (!t) { err.textContent = "Write what should change."; return; }
+        b.disabled = true; err.textContent = "";
+        post(path, { text: t }).then(function (d) {
+          b.disabled = false;
+          if (d.errors) { err.textContent = d.errors.join(" "); return; }
+          poll(true);
+        }).catch(function () { b.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
+      };
+    }
+    var ft = document.getElementById("feat");
+    var hd = document.getElementById("handle"), hw = document.getElementById("feat-handle");
+    function saveFeat() { post("/api/job/" + token + "/feature", { ok: ft.checked, handle: hd ? hd.value : "" }); }
+    if (ft) { ft.onchange = function () { if (hw) hw.hidden = !ft.checked; saveFeat(); }; if (hd) hd.onchange = saveFeat; }
+    ask("chg-go", "chg", "chg-err", "/api/job/" + token + "/change");
+    ask("fix-go", "fix", "fix-err", "/api/job/" + token + "/fix");
+  }
+
+  function poll(force) {
+    clearTimeout(timer);
+    if (!api || !token) { app.innerHTML = '<h1>Demo mode</h1><p class="sub">Open this page from your video link.</p>'; return; }
+    get("/api/job/" + token).then(function (j) {
+      if (j.error) { app.innerHTML = '<h1>Link not found</h1><p class="sub">Check your email for the right link.</p>'; return; }
+      var sig = JSON.stringify([j.status, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
+      var typing = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
+      if (force || sig !== last) { if (!typing || force) { last = sig; render(j); } }
+      var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0;
+      timer = setTimeout(poll, live ? 2000 : 8000);
+    }).catch(function () { timer = setTimeout(poll, 5000); });
+  }
+  poll(true);
+})();

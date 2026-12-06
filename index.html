@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shitty Factory: turn your dumb question into a shitty reel</title>
+<meta name="description" content="Write four short lines. Get a finished deadpan reel, 20 seconds at most, for $3.">
+<meta property="og:title" content="Make your own shitty reel">
+<meta property="og:description" content="A calm narrator, a serious question, the dumbest true answer. Made from your four lines.">
+<meta property="og:image" content="assets/reel-poop.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;700;800&family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mix bath">
+<div class="floaters" aria-hidden="true">
+  <svg class="fl f-shower" viewBox="0 0 120 140"><path d="M60 0v26" stroke="#9AA9B8" stroke-width="7" stroke-linecap="round"/><path d="M14 66c0-26 20-40 46-40s46 14 46 40z" fill="#74978F"/><path d="M14 66c0-6 1-11 4-16 8 8 28 12 42 12s34-4 42-12c3 5 4 10 4 16z" fill="#567870"/><rect x="10" y="64" width="100" height="10" rx="5" fill="#9AA9B8"/><g fill="#8EC5D6"><path d="M26 86c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M48 92c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M70 86c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M92 92c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M38 112c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M60 118c3 6 3 9 0 12-3-3-3-6 0-12z"/><path d="M82 112c3 6 3 9 0 12-3-3-3-6 0-12z"/></g></svg>
+  <svg class="fl f-duck" viewBox="0 0 120 110"><ellipse cx="60" cy="102" rx="40" ry="6" fill="#1F2A44" opacity=".12"/><path d="M18 62c0-14 12-22 28-22h30c20 0 30 12 30 26 0 18-18 32-44 32S18 82 18 62z" fill="#EDBD4B"/><path d="M26 74c14 10 40 12 62-2-4 14-20 24-40 24-12 0-22-8-22-22z" fill="#D9A52E"/><circle cx="48" cy="34" r="22" fill="#EDBD4B"/><path d="M22 36c-10-2-14 4-10 8 4 3 14 3 20-2z" fill="#F08068"/><circle cx="52" cy="30" r="3.4" fill="#1F2A44"/><path d="M62 62c10-10 26-6 28 6-8 6-22 6-28-6z" fill="#F4CD6A"/></svg>
+  <svg class="fl f-paper" viewBox="0 0 110 120"><ellipse cx="55" cy="110" rx="34" ry="6" fill="#1F2A44" opacity=".12"/><rect x="18" y="24" width="68" height="76" rx="4" fill="#FAF5EB"/><ellipse cx="52" cy="100" rx="34" ry="9" fill="#EADFC4"/><path d="M18 24h68v76c-9 11-59 11-68 0z" fill="#FAF5EB"/><path d="M70 24h16v76c-4 5-10 8-16 9z" fill="#EADFC4"/><ellipse cx="52" cy="24" rx="34" ry="9" fill="#fff"/><ellipse cx="52" cy="24" rx="10" ry="3.5" fill="#B9A988"/><path d="M26 44h50M26 62h50M26 80h50" stroke="#EADFC4" stroke-width="2"/><path d="M86 96c10 4 14 12 8 20-5 6-14 2-12-6" fill="#FAF5EB" stroke="#EADFC4" stroke-width="2"/></svg>
+  <svg class="fl f-bubbles" viewBox="0 0 120 120"><g fill="#CFE6E3" fill-opacity=".55" stroke="#74978F" stroke-width="3"><circle cx="40" cy="74" r="30"/><circle cx="84" cy="38" r="20"/><circle cx="90" cy="92" r="14"/><circle cx="22" cy="26" r="11"/></g><g fill="#fff" fill-opacity=".9"><circle cx="30" cy="64" r="6"/><circle cx="78" cy="31" r="4.5"/><circle cx="86" cy="88" r="3.5"/></g></svg>
+  <svg class="fl f-plunger" viewBox="0 0 80 150"><rect x="34" y="4" width="12" height="82" rx="6" fill="#9A6137"/><rect x="34" y="4" width="5" height="82" rx="2.5" fill="#B8784A"/><path d="M8 100c0-18 14-30 32-30s32 12 32 30c0 8-4 14-10 14H18c-6 0-10-6-10-14z" fill="#F08068"/><path d="M8 100c2-12 10-20 20-24-6 8-8 18-6 38h-4c-6 0-10-6-10-14z" fill="#DB6A52"/><ellipse cx="40" cy="116" rx="32" ry="6" fill="#DB6A52"/></svg>
+  <svg class="fl f-soap" viewBox="0 0 130 100"><ellipse cx="62" cy="92" rx="42" ry="6" fill="#1F2A44" opacity=".12"/><rect x="14" y="36" width="88" height="48" rx="16" fill="#EDBD4B"/><rect x="14" y="62" width="88" height="22" rx="14" fill="#D9A52E"/><rect x="26" y="46" width="42" height="8" rx="4" fill="#F4CD6A"/><g fill="#CFE6E3" fill-opacity=".7" stroke="#74978F" stroke-width="2.5"><circle cx="100" cy="30" r="13"/><circle cx="116" cy="54" r="8"/><circle cx="84" cy="14" r="7"/></g></svg>
+  <svg class="fl f-brush" viewBox="0 0 70 150"><g transform="rotate(14 35 75)"><rect x="26" y="52" width="16" height="92" rx="8" fill="#F08068"/><rect x="26" y="52" width="6" height="92" rx="3" fill="#DB6A52"/><rect x="24" y="22" width="20" height="36" rx="6" fill="#FAF5EB"/><g stroke="#74978F" stroke-width="3" stroke-linecap="round"><path d="M28 4v18M34 2v20M40 4v18"/></g><path d="M22 10c4-8 26-8 30 0" fill="none"/></g></svg>
+  <svg class="fl f-towel" viewBox="0 0 120 130"><rect x="30" y="4" width="60" height="9" rx="4.5" fill="#9AA9B8"/><circle cx="42" cy="9" r="6" fill="#74978F"/><circle cx="78" cy="9" r="6" fill="#74978F"/><path d="M26 14h68v92c-12 8-24 8-34 2-10 6-22 6-34-2z" fill="#F08068"/><path d="M26 56h68v14H26z" fill="#FAF5EB"/><path d="M26 76h68v6H26z" fill="#FAF5EB"/><path d="M26 14h12v92c-4-1-8-2-12-4z" fill="#DB6A52"/></svg>
+  <svg class="fl f-toilet" viewBox="0 0 130 140"><ellipse cx="64" cy="132" rx="44" ry="6" fill="#1F2A44" opacity=".12"/><rect x="30" y="6" width="68" height="40" rx="8" fill="#FAF5EB"/><rect x="82" y="6" width="16" height="40" rx="6" fill="#EADFC4"/><rect x="58" y="14" width="22" height="8" rx="4" fill="#74978F"/><path d="M14 52h100c0 24-14 40-34 46v18H48V98C28 92 14 76 14 52z" fill="#FAF5EB"/><path d="M14 52h100c0 6-1 11-3 16-12-4-24-6-47-6s-35 2-47 6c-2-5-3-10-3-16z" fill="#fff"/><path d="M80 98c10-3 20-10 26-20-2 14-10 26-26 32z" fill="#EADFC4"/><rect x="42" y="116" width="44" height="12" rx="4" fill="#EADFC4"/></svg>
+  <svg class="fl f-bubbles2" viewBox="0 0 120 120"><g fill="#F6CFC6" fill-opacity=".6" stroke="#F08068" stroke-width="3"><circle cx="46" cy="70" r="26"/><circle cx="88" cy="34" r="16"/><circle cx="26" cy="24" r="9"/></g><g fill="#fff" fill-opacity=".9"><circle cx="38" cy="61" r="5"/><circle cx="83" cy="29" r="3.5"/></g></svg>
+</div>
+
+<div class="stage">
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="./" aria-label="Shitty Factory">Shitty<svg class="bmark" viewBox="8 0 112 104" aria-hidden="true"><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B" stroke="#26324A" stroke-width="6" stroke-linejoin="round"/><path d="M32 70c4-14 20-14 26-8" stroke="#A56A3E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 65h22M65 65h22" stroke="#26324A" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><path d="M52 91q8 4 16 0" stroke="#26324A" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg><span>Factory</span></a>
+      <span class="navr"><a class="link" href="#examples">Examples</a><a class="link" href="#how">How it works</a><a class="link" href="#pricing">Pricing</a><a class="btn navbtn" href="#form" id="navgo">Create video</a></span>
+    </nav>
+  </div>
+  <div class="hero-band">
+    <div class="wrap hb-grid">
+      <svg class="bigpoop" viewBox="0 0 120 110" width="300" aria-hidden="true"><ellipse cx="60" cy="102" rx="46" ry="6" fill="#000" opacity=".18"/><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B"/><path d="M32 70c4-14 20-14 26-8" stroke="#9A6137" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="hb-text">
+        <h1>Turn your dumb question into a <em>shitty</em> reel.</h1>
+        <p class="lede">Write four short lines and make your own curio_shitty reel in 5 minutes!</p>
+        <div class="hero-cta"><a class="btn" id="start" href="#make">Create video</a><a class="btn ghost" href="#examples">See examples</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="maker" id="make">
+  <div class="wrap">
+    <h2 class="maker-h">Create your shitty video</h2>
+    <ol class="tl" aria-label="Steps">
+      <li class="on" aria-current="step"><b>1</b><span>Script</span></li>
+      <li><b>2</b><span>Storyboard</span></li>
+      <li><b>3</b><span>Preview</span></li>
+      <li><b>4</b><span>Download</span></li>
+    </ol>
+    <form class="form studio wide" id="form" novalidate autocomplete="off">
+        <div class="studio-grid">
+          <div class="studio-fields">
+          <div class="field" data-f="question">
+            <label for="question"><b class="n">1</b><span>Question</span></label>
+            <div class="inp"><input type="text" id="question" maxlength="90" placeholder="Have you ever wondered why your poop smells like shit?"><span class="count" id="c-question">0 / 70</span></div>
+            <p class="err" role="alert"></p>
+          </div>
+          <div class="field" data-f="teaser">
+            <label for="teaser"><b class="n">2</b><span>Teaser <span class="opt">(optional)</span></span></label>
+            <div class="inp"><input type="text" id="teaser" maxlength="70" placeholder="The answer may surprise you."><span class="count" id="c-teaser">0 / 45</span></div>
+            <p class="err" role="alert"></p>
+          </div>
+          <div class="field" data-f="answer">
+            <label for="answer"><b class="n">3</b><span>Answer</span></label>
+            <div class="inp"><input type="text" id="answer" maxlength="70" placeholder="Poop. It's shit."><span class="count" id="c-answer">0 / 50</span></div>
+            <p class="err" role="alert"></p>
+          </div>
+          <div class="field" data-f="cta">
+            <label for="cta"><b class="n">4</b><span>End card</span></label>
+            <div class="inp"><input type="text" id="cta" maxlength="60" placeholder="Tag someone who needs this."><span class="count" id="c-cta">0 / 40</span></div>
+            <p class="err" role="alert"></p>
+          </div>
+            <div class="meter" id="meter-wrap">
+              <div class="meter-top"><span id="meter-label">Video length</span><span id="meter-val">0 of 20 seconds</span></div>
+              <div class="bar" id="bar" role="img" aria-label="Estimated video length"><i id="bar-i"></i></div>
+              <p class="err" id="err-all" role="alert"></p>
+            </div>
+            <div class="buy-row">
+              <div class="field" data-f="email">
+                <label for="email" class="sr">Your email</label>
+                <input type="email" id="email" placeholder="Your email, for the link to your video" autocomplete="email">
+                <p class="err" role="alert"></p>
+              </div>
+              <button class="btn" id="go" type="submit">Create video</button>
+            </div>
+          </div>
+        </div>
+      </form>
+  </div>
+</section>
+
+<section class="examples" id="examples">
+  <div class="wrap">
+    <div class="how-head"><span class="eyebrow">Real examples</span><h2>Made from four short lines.</h2><p>Real reels from real scripts. Tap one to hear it.</p></div>
+    <div class="exgrid">
+      <figure><div class="phone"><video src="assets/reel-poop.mp4" poster="assets/reel-poop.jpg" autoplay muted loop playsinline preload="metadata"></video><button class="sound" type="button" aria-pressed="false">Sound on</button></div><figcaption><small>The question</small>Why does your poop smell like shit?</figcaption></figure>
+      <figure><div class="phone"><video src="assets/reel-phone.mp4" poster="assets/reel-phone.jpg" autoplay muted loop playsinline preload="none"></video><button class="sound" type="button" aria-pressed="false">Sound on</button></div><figcaption><small>The question</small>Why does your phone always die at one percent?</figcaption></figure>
+      <figure><div class="phone"><video src="assets/reel-coffee.mp4" poster="assets/reel-coffee.jpg" autoplay muted loop playsinline preload="none"></video><button class="sound" type="button" aria-pressed="false">Sound on</button></div><figcaption><small>The question</small>Why is your coffee always cold?</figcaption></figure>
+    </div>
+    <p class="ex-more"><a class="igbtn" href="https://www.instagram.com/curio_shitty/" target="_blank" rel="noopener">See more on Instagram <b>@curio_shitty</b> &rarr;</a></p>
+  </div>
+</section>
+
+<section class="block how" id="how">
+  <div class="wrap">
+    <div class="how-head"><span class="eyebrow">How it works</span><h2>Three steps. No account.</h2></div>
+    <ol class="howgrid">
+      <li class="hc">
+        <div class="hc-vis lines" aria-hidden="true">
+          <span>Have you ever wondered why your poop smells like shit?<i>54 / 70</i></span>
+          <span>The answer may surprise you.<i>28 / 45</i></span>
+          <span>Poop. It's shit.<i>16 / 50</i></span>
+          <span>Tag someone who needs this.<i>27 / 40</i></span>
+        </div>
+        <h3><span class="hc-n">1</span>Write four lines</h3><p>A question, an optional teaser, a blunt answer and a call to action. The meter keeps it under 20 seconds.</p>
+      </li>
+      <li class="hc">
+        <div class="hc-vis thumbs" aria-hidden="true">
+          <div><img src="assets/reel-poop.jpg" alt="" loading="lazy"><b>1</b></div>
+          <div><img src="assets/reel-phone.jpg" alt="" loading="lazy"><b>2</b></div>
+          <div><img src="assets/reel-coffee.jpg" alt="" loading="lazy"><b>3</b></div>
+        </div>
+        <h3><span class="hc-n">2</span>Preview it</h3><p>A numbered storyboard in about a minute, card by card. Change it up to three times.</p>
+      </li>
+      <li class="hc">
+        <div class="hc-vis fan" aria-hidden="true">
+          <div><video src="assets/reel-poop.mp4" poster="assets/reel-poop.jpg" autoplay muted loop playsinline preload="none"></video></div>
+          <div><video src="assets/reel-phone.mp4" poster="assets/reel-phone.jpg" autoplay muted loop playsinline preload="none"></video></div>
+          <div><video src="assets/reel-coffee.mp4" poster="assets/reel-coffee.jpg" autoplay muted loop playsinline preload="none"></video></div>
+        </div>
+        <h3><span class="hc-n">3</span>Get your video</h3><p>Happy? Unlock it for $3. Voice, music, vertical MP4 for Reels, TikTok or Shorts, plus two fixes.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="block pricing" id="pricing">
+  <div class="wrap">
+    <div class="how-head"><span class="eyebrow">Pricing</span><h2>One price. No catch.</h2><p>Nothing to pay until you have seen your storyboard.</p></div>
+    <div class="price-card">
+      <div class="pc-big"><em>One video</em><b>$3</b><span>Paid once. No account, no subscription.</span></div>
+      <div class="pc-right">
+        <ul>
+          <li>Free storyboard, card by card</li>
+          <li>Up to 3 changes before you pay</li>
+          <li>George's voice, music and a vertical MP4</li>
+          <li>Up to 2 fixes after you watch it</li>
+          <li>No video, no charge</li>
+        </ul>
+        <a class="btn" href="#make" id="pricego">Create video</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="finalcta">
+  <div class="wrap">
+    <div class="fc-panel">
+      <div class="fc-copy">
+        <h2>Your dumb question deserves a reel.</h2>
+        <a class="btn big" href="#form" id="up">Create video</a>
+        <p>Free storyboard first. Pay $3 only to unlock the finished video, and nothing if we can't make it.</p>
+      </div>
+      <div class="fc-reels" aria-hidden="true">
+        <div class="phone"><video src="assets/reel-phone.mp4" poster="assets/reel-phone.jpg" autoplay muted loop playsinline preload="none"></video></div>
+        <div class="phone"><video src="assets/reel-poop.mp4" poster="assets/reel-poop.jpg" autoplay muted loop playsinline preload="none"></video></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block faqs">
+  <div class="wrap">
+    <div class="how-head"><span class="eyebrow">FAQ</span><h2 class="faq-h">Fair questions</h2></div>
+    <div class="faqgrid">
+      <details><summary>What does it cost?</summary><p>$3 per video, paid once, after you've seen the free storyboard. No account, no subscription.</p></details>
+      <details><summary>What if I don't like it?</summary><p>Change the storyboard up to three times before you pay, then ask for two fixes after you watch it. If we can't make it, you don't pay.</p></details>
+      <details><summary>Can I choose the style?</summary><p>No. Every video looks like the series, on purpose.</p></details>
+      <details><summary>Whose voice is it?</summary><p>George, a calm British narrator. You can ask for slower, faster or a longer pause in a fix.</p></details>
+      <details><summary>What is not allowed?</summary><p>Real people, brands, hate, sexual content and spam.</p></details>
+      <details><summary>How long does it take?</summary><p>A storyboard in about a minute, the finished video in a few.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="./" aria-label="Shitty Factory">Shitty<svg class="bmark" viewBox="8 0 112 104" aria-hidden="true"><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B" stroke="#26324A" stroke-width="6" stroke-linejoin="round"/><path d="M32 70c4-14 20-14 26-8" stroke="#A56A3E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 65h22M65 65h22" stroke="#26324A" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><path d="M52 91q8 4 16 0" stroke="#26324A" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg><span>Factory</span></a>
+    <nav class="foot-links"><a href="#examples">Examples</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#make">Create video</a><a href="https://www.instagram.com/curio_shitty/" target="_blank" rel="noopener">Instagram</a></nav>
+    <span class="foot-note">© 2026 Shitty Factory</span>
+  </div>
+</footer>
+
+
+<div class="dock" id="dock" hidden><a class="btn" href="#form" id="dock-go">Create video</a></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
