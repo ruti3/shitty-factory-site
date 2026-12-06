@@ -117,7 +117,11 @@
       h += '<div class="panel"><ol class="wb">' + ((j.storyboard && j.storyboard.cards) || []).map(function (c, i) {
         var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
         return '<li><b class="wb-n">' + (i + 1) + '</b><div><p class="wb-beat">' + esc(BEAT_NAME[c.beat] || "Card") + "</p><p class=\"wb-pic\">" + esc(c.picture) + "</p>" +
-          (line ? '<p class="wb-line">\u201c' + esc(line) + "\u201d</p>" : "") + "</div></li>";
+          (line ? '<p class="wb-line">\u201c' + esc(line) + "\u201d</p>" : "") +
+          (j.sb_changes_left > 0 ? '<button class="wb-chg" type="button" data-i="' + i + '">Change this scene</button>' +
+            '<div class="wb-ask" hidden><textarea class="ask" maxlength="280" placeholder="What should be different in this scene?"></textarea>' +
+            '<p class="err" role="alert"></p><div class="say"><button class="btn ghost wb-send" type="button">Send change</button></div></div>' : "") +
+          "</div></li>";
       }).join("") + '</ol><div class="say"><button class="btn" id="wb-go" type="button">Looks good, draw it</button></div></div>';
       if (j.sb_changes_left > 0) {
         h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
@@ -171,6 +175,19 @@
 
   function wire(j) {
     wireViewer(j);
+    document.querySelectorAll(".wb-chg").forEach(function (b) {
+      var box = b.nextElementSibling, ta = box.querySelector("textarea"), er = box.querySelector(".err"), send = box.querySelector(".wb-send");
+      b.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) ta.focus(); };
+      send.onclick = function () {
+        var t = ta.value.trim(); if (!t) { er.textContent = "Write what should change."; return; }
+        send.disabled = true; er.textContent = "";
+        post("/api/job/" + token + "/change", { text: "Scene " + (+b.getAttribute("data-i") + 1) + ": " + t }).then(function (d) {
+          send.disabled = false;
+          if (d.errors) { er.textContent = d.errors.join(" "); return; }
+          setView("written"); poll(true);
+        }).catch(function () { send.disabled = false; er.textContent = "Couldn't reach the factory. Try again."; });
+      };
+    });
     var wg = document.getElementById("wb-go");
     if (wg) wg.onclick = function () { setView("visual"); render(j); window.scrollTo(0, 0); };
     var wbk = document.getElementById("wb-back");

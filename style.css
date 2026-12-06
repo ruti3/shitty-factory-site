@@ -1165,3 +1165,7 @@ body.bath { background-image: none; background-color: #fff; }
 .wb-line { margin-top: 6px !important; font-style: italic; color: var(--ink-soft); }
 @media (max-width: 480px) { body:not(.bath) .tl { gap: 4px; } body:not(.bath) .tl li { gap: 5px; font-size: .82rem; } body:not(.bath) .tl li + li::before { width: 8px; } }
 @media (max-width: 360px) { body:not(.bath) .tl li + li::before { width: 3px; } body:not(.bath) .tl li { font-size: .74rem; gap: 4px; } body:not(.bath) .tl b { width: 22px; height: 22px; } }
+.wb-chg { margin-top: 10px; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; font-size: .92rem; color: var(--coral-ink, #B4402F); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wb-ask { margin-top: 10px; }
+.wb-ask textarea { min-height: 70px; }
+.wb > li > div { flex: 1; min-width: 0; }
