@@ -147,7 +147,7 @@
       }
     } else if (st === "storyboard_ready") {
       h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card.</p>" +
-        '<div class="sb-bar"><button class="btn ghost sb-back" id="wb-back" type="button">\u2190 <span class="lg">Back to the </span>written version</button>' + counterHtml(j) + "</div>";
+        '<div class="sb-bar"><button class="btn ghost sb-back" id="wb-back" type="button">\u2190 <span class="lg">Back to the&nbsp;</span>written version</button>' + counterHtml(j) + "</div>";
       if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
       if (j.drawing) { h += progressHtml(j.progress, "Drawing your cards"); }
       else h += '<div class="panel">' + viewerHtml(j) + "</div>";
