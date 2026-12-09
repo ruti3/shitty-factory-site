@@ -16,13 +16,20 @@
 .lp-help{margin:6px 0 0;font-size:.9rem;opacity:.75}
 .lp-feat{display:grid;gap:8px;margin:4px 0 6px}
 .lp-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
-.lp-check input{width:22px;height:22px;accent-color:var(--teal)}
+.lp-check{font-size:.92rem;min-height:36px;gap:8px}
+.lp-check input{width:16px;height:16px;accent-color:var(--teal)}
 .lp-go{width:100%;margin-top:6px}
 .wide .field .lp-help,.wide .field .err{grid-column:2}
 @media (max-width:640px){.wide .field .lp-help,.wide .field .err{grid-column:1}}
 .lp-feat{padding-left:124px}
 .lp-check{justify-content:flex-start}
 @media (max-width:640px){.lp-feat{padding-left:0}}
+.maker-h em{display:inline-block;font-style:normal;color:var(--gold);transform:rotate(-2.5deg);text-decoration:underline wavy var(--coral);text-decoration-thickness:.07em;text-underline-offset:.14em;text-decoration-skip-ink:none}
+.bath .maker .tl{max-width:320px;margin:0 auto 18px;gap:0}
+.bath .maker .tl li{font-size:.78rem;gap:5px}
+.bath .maker .tl li::before{top:11px;height:2px}
+.bath .maker .tl li b{width:24px;height:24px;font-size:.75rem;border-width:2px}
+.bath .maker .tl li.on b{box-shadow:0 2px 0 var(--ink)}
 .lp-fine{margin:10px 0 0;text-align:center;font-size:.9rem;opacity:.75}
 </style>
 </head>
@@ -61,7 +68,7 @@
 
 <section class="maker" id="make">
   <div class="wrap">
-    <h2 class="maker-h">Make a shitty reel.</h2>
+    <h2 class="maker-h">Make a <em>shitty</em> reel.</h2>
     <ol class="tl" aria-label="Steps">
       <li class="on" aria-current="step"><b>1</b><span>Write</span></li>
       <li><b>2</b><span>Preview</span></li>
@@ -105,7 +112,7 @@
               <label class="lp-check"><input type="checkbox" id="feat"> <span>Feature my video on Curio Shitty</span></label>
               <div class="inp" id="feat-handle" hidden><input type="text" id="handle" maxlength="31" placeholder="Instagram handle to tag (optional)" autocomplete="off"></div>
             </div>
-            <button class="btn lp-go" id="go" type="submit">Generate free preview</button>
+            <button class="btn lp-go" id="go" type="submit">Generate video</button>
             <p class="lp-fine">No account or payment required</p>
           </div>
         </div>

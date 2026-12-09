@@ -125,17 +125,17 @@
     showErrors({});
     var btn = $("go"); btn.disabled = true; btn.textContent = "Starting...";
     var api = (window.FACTORY && window.FACTORY.api) || "";
-    if (!api) { btn.disabled = false; btn.textContent = "Generate free preview"; $("err-all").textContent = "Demo mode: the backend isn't connected yet."; return; }
+    if (!api) { btn.disabled = false; btn.textContent = "Generate video"; $("err-all").textContent = "Demo mode: the backend isn't connected yet."; return; }
     try { localStorage.setItem("sf_email", email); } catch (e) {}
     var feat = $("feat") && $("feat").checked;
     var body = Object.assign({}, v, { email: email, feature_ok: !!feat, handle: feat ? $("handle").value.trim().replace(/^@/, "") : "" });
     fetch(api + "/api/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.errors) { showErrors(d.errors); btn.disabled = false; btn.textContent = "Generate free preview"; return; }
+        if (d.errors) { showErrors(d.errors); btn.disabled = false; btn.textContent = "Generate video"; return; }
         location.href = "video.html?t=" + encodeURIComponent(d.token);
       })
-      .catch(function () { btn.disabled = false; btn.textContent = "Generate free preview"; $("err-all").textContent = "Couldn't reach the factory. Try again in a minute."; });
+      .catch(function () { btn.disabled = false; btn.textContent = "Generate video"; $("err-all").textContent = "Couldn't reach the factory. Try again in a minute."; });
   });
 
   // sample reels: muted autoplay, tap to hear one at a time
