@@ -103,7 +103,7 @@
         : '<p class="cr-left">You used both revisions.</p>') +
       '<p style="text-align:center;margin:6px 0 0"><a class="cr-link" href="./">Create another</a></p>' +
       (j.fixes_left > 0 ? '<dialog class="cr-sheet" id="fix-sheet" aria-labelledby="fix-h"><div class="cr-sheet-in"><h2 id="fix-h">Change visual</h2>' +
-        '<div id="fix-lines" class="cr-lines" hidden>' + [["question", "Question", 70], ["teaser", "Teaser", 45], ["answer", "Punchline", 50], ["cta", "End card", 40]].map(function (r) {
+        '<div id="fix-lines" class="cr-lines" hidden>' + [["question", "Question", 70], ["teaser", "Teaser", 70], ["answer", "Punchline", 70], ["cta", "End card", 70]].map(function (r) {
           return '<label class="cr-ln"><span>' + r[1] + '</span><input type="text" id="fl-' + r[0] + '" maxlength="' + r[2] + '" value="' + esc((j.script || {})[r[0]] || "") + '"></label>';
         }).join("") + "</div>" +
         '<label for="fix" class="cr-fine" id="fix-hint" style="text-align:left"></label>' +
@@ -220,7 +220,7 @@
         });
         if (!changed.length && !t) { err.textContent = "Change a line or tell us how George should say it."; return; }
         text = (changed.length ? "Use these new lines exactly. " + changed.join("; ") + ". " : "") + (t ? "Voice: " + t : "");
-        if (text.length > 300) { err.textContent = "That's a lot at once. Change fewer lines in this revision."; return; }
+        if (text.length > 420) { err.textContent = "That's a lot at once. Change fewer lines in this revision."; return; }
       } else {
         if (!t) { err.textContent = "Write what should change."; return; }
         text = "Picture: " + t;

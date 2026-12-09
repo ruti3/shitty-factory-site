@@ -1,8 +1,7 @@
 // Landing page: live counters, the 20-second meter, and the free-storyboard submit.
 (function () {
-  var LIMITS = { question: 70, teaser: 45, answer: 50, cta: 40 };
+  var LIMITS = { question: 70, teaser: 70, answer: 70, cta: 70 };
   var MAX_SECONDS = 20, WPS = 2.7, LEAD = 0.4, PAUSE = { question: 1.15, teaser: 0.9, answer: 0.9 }, CTA_EXTRA = 1.1;
-  var BAD = /[^A-Za-z0-9 .,!?'\-:;()%$&"]/g;
   var EXAMPLES = [
     { still: "poop", question: "Have you ever wondered why your poop smells like shit?", teaser: "The answer may surprise you.", answer: "Poop. It's shit.", cta: "Tag someone who needs this." },
     { still: "phone", question: "Why does your phone always die at one percent?", teaser: "Scientists finally know.", answer: "You were on it.", cta: "Tag someone at one percent." },
@@ -65,8 +64,6 @@
       var t = v[k].trim(), m = [];
       if (!t && k !== "teaser") m.push("Required.");
       if (t.length > LIMITS[k]) m.push("Max " + LIMITS[k] + " characters.");
-      if (BAD.test(t)) m.push("Use letters, numbers and normal punctuation only.");
-      BAD.lastIndex = 0;
       if (/(https?|www\.)/i.test(t)) m.push("No links, please.");
       if (k === "question" && t && t.slice(-1) !== "?") m.push("End the question with a question mark.");
       if (m.length) e[k] = m;
