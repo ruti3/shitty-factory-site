@@ -20,9 +20,14 @@
     if (words(v.cta)) t += words(v.cta) / WPS + CTA_EXTRA;
     return t;
   }
+  // phone keyboards type curly quotes and long dashes: turn them into plain ones
+  function plain(t) {
+    return (t || "").replace(/[\u2018\u2019\u201A\u201B\u2032\u00B4`]/g, "'").replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+      .replace(/[\u2013\u2014\u2012\u2212]/g, "-").replace(/\u2026/g, "...").replace(/\u00A0/g, " ");
+  }
   function values() {
     var v = {};
-    Object.keys(LIMITS).forEach(function (k) { v[k] = $(k).value; });
+    Object.keys(LIMITS).forEach(function (k) { v[k] = plain($(k).value); });
     return v;
   }
   function update() {
@@ -70,7 +75,11 @@
     return e;
   }
 
-  Object.keys(LIMITS).forEach(function (k) { $(k).addEventListener("input", update); });
+  Object.keys(LIMITS).forEach(function (k) { $(k).addEventListener("input", function () {
+    var el = $(k), p = plain(el.value);
+    if (p !== el.value) { var pos = el.selectionStart; el.value = p; try { el.setSelectionRange(pos, pos); } catch (e) {} }
+    update();
+  }); });
   update();
 
 
