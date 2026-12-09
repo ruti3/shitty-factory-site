@@ -70,6 +70,17 @@
 .finalcta .fc-copy p{margin-bottom:0}
 }
 .finalcta #up{background:var(--gold)!important;color:var(--ink)!important;box-shadow:0 5px 0 var(--ink)!important}
+@media (max-width:760px){
+#how{padding-top:36px!important;padding-bottom:36px!important}
+#how .how-head{margin-bottom:16px}
+#how .howgrid{display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+#how .hc{display:grid!important;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:12px 14px!important;min-height:0!important}
+#how .hc::after,#how .hc::before{display:none!important}
+#how .hc-vis{display:none!important}
+#how .hc h3{margin:0!important;font-size:1.1rem;display:contents}
+#how .hc h3 .hc-n{grid-row:1/3;width:38px;height:38px;font-size:1.05rem}
+#how .hc p{grid-column:2;margin:2px 0 0!important;font-size:.92rem;line-height:1.35}
+}
 .lp-fine{margin:10px 0 0;text-align:center;font-size:.9rem;opacity:.75}
 </style>
 </head>
@@ -168,7 +179,7 @@
 
 <section class="block how" id="how">
   <div class="wrap">
-    <div class="how-head"><span class="eyebrow">How it works</span><h2>Three steps. No account.</h2></div>
+    <div class="how-head"><span class="eyebrow">How it works</span><h2>Write. Preview. Get video.</h2></div>
     <ol class="howgrid">
       <li class="hc">
         <div class="hc-vis lines" aria-hidden="true">
@@ -177,7 +188,7 @@
           <span>Poop. It's shit.<i>16 / 70</i></span>
           <span>Tag someone who needs this.<i>27 / 70</i></span>
         </div>
-        <h3><span class="hc-n">1</span>Write four lines</h3><p>A question, an optional teaser, a blunt answer and a call to action. The meter keeps it under 20 seconds.</p>
+        <h3><span class="hc-n">1</span>Write</h3><p>Four short lines: question, teaser, punchline, end card.</p>
       </li>
       <li class="hc">
         <div class="hc-vis thumbs" aria-hidden="true">
@@ -185,7 +196,7 @@
           <div><img src="assets/reel-phone.jpg" alt="" loading="lazy"><b>2</b></div>
           <div><img src="assets/reel-coffee.jpg" alt="" loading="lazy"><b>3</b></div>
         </div>
-        <h3><span class="hc-n">2</span>Watch a free preview</h3><p>Real drawings and George's voice in about a minute. Change the visual up to three times.</p>
+        <h3><span class="hc-n">2</span>Preview</h3><p>A free clip with George's voice in about a minute.</p>
       </li>
       <li class="hc">
         <div class="hc-vis fan" aria-hidden="true">
@@ -193,7 +204,7 @@
           <div><video src="assets/reel-phone.mp4" poster="assets/reel-phone.jpg" autoplay muted loop playsinline preload="none"></video></div>
           <div><video src="assets/reel-coffee.mp4" poster="assets/reel-coffee.jpg" autoplay muted loop playsinline preload="none"></video></div>
         </div>
-        <h3><span class="hc-n">3</span>Get your video</h3><p>Happy? Get the full video for $3. Voice, music, vertical MP4 for Reels, TikTok or Shorts, plus two revisions.</p>
+        <h3><span class="hc-n">3</span>Get video</h3><p>$3 for the full reel, ready for Reels, TikTok and Shorts.</p>
       </li>
     </ol>
   </div>
