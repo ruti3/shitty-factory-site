@@ -68,6 +68,18 @@
     }).join("") + "</ol></details>";
   }
 
+  function linesHtml(j, pre) {
+    return [["question", "Question"], ["teaser", "Teaser · optional"], ["answer", "Punchline"], ["cta", "End card"]].map(function (r) {
+      return '<label class="cr-ln"><span>' + r[1] + '</span><input type="text" id="' + pre + r[0] + '" maxlength="120" value="' + esc((j.script || {})[r[0]] || "") + '"></label>';
+    }).join("");
+  }
+  function editSheetHtml(j, free) {
+    return '<dialog class="cr-sheet" id="ed-sheet" aria-labelledby="ed-h"><div class="cr-sheet-in"><h2 id="ed-h">Edit script</h2>' +
+      '<div class="cr-lines">' + linesHtml(j, "ed-") + "</div>" +
+      '<p class="err" id="ed-err" role="alert"></p><button class="cr-cta" id="ed-go" type="button">Remake preview</button>' +
+      '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="ed-x" type="button">Cancel</button></div></dialog>';
+  }
+
   function previewHtml(j) {
     var free = Math.max(0, j.sb_changes_left || 0);
     var first = ((j.storyboard && j.storyboard.cards) || [])[0];
@@ -76,9 +88,9 @@
       : '<div class="cr-stage">' + (first && first.sketch ? first.sketch : "") + "</div>";
     return "<h1>Your shit is taking shape.</h1>" +
       (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") + stage +
-      '<div class="cr-actions"><a class="cr-sec" id="pv-edit" href="./?edit=1#make">Edit script</a>' +
+      '<div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button"' + (free ? "" : " disabled") + ">Edit script</button>" +
       '<button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Change visual</button></div>" +
-      '<p class="cr-left">' + (free ? free + " free visual change" + (free === 1 ? "" : "s") + " left" : "No free visual changes left") + "</p>" +
+      '<p class="cr-left">' + (free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
       storyboardHtml(j, !j.preview) +
       (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
         '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
@@ -88,7 +100,7 @@
         '<label for="chg" class="cr-fine" style="text-align:left">Say what to change. We remake the preview.</label>' +
         '<textarea id="chg" maxlength="300" placeholder="Make it a kitchen. Add a cat in scene 2."></textarea>' +
         '<p class="err" id="chg-err" role="alert"></p><button class="cr-cta" id="chg-go" type="button">Remake preview</button>' +
-        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' : "");
+        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' + editSheetHtml(j, free) : "");
   }
 
   function doneHtml(j) {
@@ -124,7 +136,7 @@
     } else if (st === "done") {
       h += doneHtml(j);
     } else if (st === "too_long") {
-      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="cr-sec" href="./?edit=1#make" id="pv-edit">Edit script</a></p>';
+      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button">Edit script</button></div>' + editSheetHtml(j, Math.max(0, j.sb_changes_left || 0));
     } else if (st === "failed") {
       h += "<h1>We couldn't finish this one</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     } else {
@@ -154,8 +166,26 @@
   }
 
   function wire(j) {
-    var pe = $("pv-edit");
-    if (pe) pe.onclick = function () { try { sessionStorage.setItem("sf_edit", JSON.stringify(j.script || {})); } catch (e) {} };
+    var es = sheet("ed-sheet");
+    if (es && $("pv-edit")) {
+      $("pv-edit").onclick = function () { es.open(); $("ed-question").focus(); };
+      $("ed-x").onclick = es.close;
+      $("ed-go").onclick = function () {
+        var b = $("ed-go"), err = $("ed-err"), body = {};
+        ["question", "teaser", "answer", "cta"].forEach(function (k) { body[k] = $("ed-" + k).value.trim(); });
+        b.disabled = true; b.textContent = "Sending..."; err.textContent = "";
+        fetch(api + "/api/job/" + token + "/script", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json(); }).then(function (d) {
+            b.disabled = false; b.textContent = "Remake preview";
+            if (d.errors) {
+              var e = d.errors, names = { question: "Question", teaser: "Teaser", answer: "Punchline", cta: "End card" };
+              err.textContent = Array.isArray(e) ? e.join(" ") : Object.keys(e).map(function (k) { return (names[k] ? names[k] + ": " : "") + e[k].join(" "); }).join(" ");
+              return;
+            }
+            es.close(); poll(true);
+          }).catch(function () { b.disabled = false; b.textContent = "Remake preview"; err.textContent = "Couldn't reach the factory. Try again."; });
+      };
+    }
     var cs = sheet("chg-sheet");
     if (cs && $("pv-chg")) {
       $("pv-chg").onclick = function () { cs.open(); $("chg").focus(); };
