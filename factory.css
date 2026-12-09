@@ -166,3 +166,8 @@ details.cr-sb[open] summary::after { content: "–"; }
 footer.cr-foot { background: var(--paper); color: var(--ink-soft); }
 .cr-reels .phone.cr-reel { width: auto; max-width: none; border: 0; box-shadow: none; transform: none; margin: 0; padding: 0; }
 .cr-reels .phone.cr-reel::before, .cr-reels .phone.cr-reel::after { display: none; }
+
+.cr-anim { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #FBF3DA; border: 1px solid #EBDDB0; font-size: .92rem; font-weight: 700; color: var(--ink); }
+.cr-anim i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 3px solid #E8D9A8; border-top-color: var(--coral); animation: cr-spin .8s linear infinite; }
+@keyframes cr-spin { to { transform: rotate(360deg); } }
+.cr-cta:disabled { opacity: .6; cursor: default; }

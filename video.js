@@ -86,15 +86,18 @@
     var stage = j.preview
       ? '<div class="cr-stage"><video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video></div>'
       : '<div class="cr-stage">' + (first && first.sketch ? first.sketch : "") + "</div>";
+    var anim = !!j.animating;
+    if (anim) free = 0;   // edits wait until the real animation is in
     return "<h1>Your shit is taking shape.</h1>" +
-      (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") + stage +
+      (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
+      (anim ? '<p class="cr-anim" role="status"><i></i>Quick sketch for now. The real animation replaces it in about a minute.</p>' : "") + stage +
       '<div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button"' + (free ? "" : " disabled") + ">Edit script</button>" +
       '<button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Change visual</button></div>" +
-      '<p class="cr-left">' + (free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
+      '<p class="cr-left">' + (anim ? "You can edit once the animation is in" : free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
       storyboardHtml(j, !j.preview) +
       (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
         '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
-      '<div class="cr-buy"><button class="cr-cta" id="get" type="button">Create full video · $' + (j.price || 3) + "</button>" +
+      '<div class="cr-buy"><button class="cr-cta" id="get" type="button"' + (anim ? " disabled" : "") + ">" + (anim ? "Finishing your preview..." : "Create full video · $" + (j.price || 3)) + "</button>" +
       '<p class="cr-fine">One-time payment · ' + j.fixes_left + " revisions included</p><p class=\"err\" id=\"pay-err\" role=\"alert\"></p></div>" +
       (free ? '<dialog class="cr-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in"><h2 id="chg-h">Change visual</h2>' +
         '<label for="chg" class="cr-fine" style="text-align:left">Say what to change. We remake the preview.</label>' +
@@ -195,7 +198,9 @@
     var akg = $("ak-go");
     if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", $("ak").value.trim()); } catch (e) {} render(j); };
     var g = $("get");
-    if (g && ownerKey()) {
+    if (g && g.disabled) {
+      // waiting for the real animation
+    } else if (g && ownerKey()) {
       g.textContent = "Create full video (owner, free)";
       g.onclick = function () {
         g.disabled = true;
@@ -273,11 +278,11 @@
     if (!api || !token) { app.innerHTML = '<h1>Demo mode</h1><p class="sub">Open this page from your video link.</p>'; return; }
     get("/api/job/" + token).then(function (j) {
       if (j.error) { app.innerHTML = '<h1>Link not found</h1><p class="sub">Check your email for the right link.</p>'; return; }
-      var sig = JSON.stringify([j.status, j.drawing, j.preview, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
+      var sig = JSON.stringify([j.status, j.drawing, j.animating, j.preview, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
       var busy = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
       var sheetOpen = document.querySelector("dialog[open]");
       if (force || (sig !== last && !busy && !sheetOpen)) { last = sig; render(j); }
-      var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0 || j.drawing;
+      var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0 || j.drawing || j.animating;
       timer = setTimeout(poll, live ? 2000 : 8000);
     }).catch(function () { timer = setTimeout(poll, 5000); });
   }
