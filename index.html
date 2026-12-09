@@ -30,6 +30,8 @@
 .bath .maker .tl li::before{top:11px;height:2px}
 .bath .maker .tl li b{width:24px;height:24px;font-size:.75rem;border-width:2px}
 .bath .maker .tl li.on b{box-shadow:0 2px 0 var(--ink)}
+.minipoop{display:none}
+@media (max-width:760px){.bigpoop{display:none}.minipoop{display:inline-block;width:.85em;height:.85em;vertical-align:-.05em;margin-left:.08em;animation:mbob 3.2s ease-in-out infinite;transform-origin:50% 100%}}
 .lp-fine{margin:10px 0 0;text-align:center;font-size:.9rem;opacity:.75}
 </style>
 </head>
@@ -58,7 +60,7 @@
     <div class="wrap hb-grid">
       <svg class="bigpoop" viewBox="0 0 120 110" width="300" aria-hidden="true"><ellipse cx="60" cy="102" rx="46" ry="6" fill="#000" opacity=".18"/><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B"/><path d="M32 70c4-14 20-14 26-8" stroke="#9A6137" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
       <div class="hb-text">
-        <h1>Turn your dumb question into a <em>shitty</em> reel.</h1>
+        <h1>Turn your dumb question into a <em>shitty</em><svg class="minipoop" viewBox="10 0 100 104" aria-hidden="true"><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></svg> reel.</h1>
         <p class="lede">Write four short lines and make your own curio_shitty reel in 5 minutes!</p>
         <div class="hero-cta"><a class="btn" id="start" href="#make">Create video</a><a class="btn ghost" href="#examples">See examples</a></div>
       </div>
@@ -217,7 +219,6 @@
 </footer>
 
 
-<div class="dock" id="dock" hidden><a class="btn" href="#form" id="dock-go">Create video</a></div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
