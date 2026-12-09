@@ -128,7 +128,8 @@
   function render(j) {
     var h = "", st = j.status;
     if (st === "storyboarding" || (st === "storyboard_ready" && j.drawing)) {
-      h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your preview", j.progress || { label: "Writing the plan" }, "preview");
+      h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your preview", j.progress || { label: "Writing the plan" }, "preview") +
+        (j.storyboard && j.storyboard.cards && j.storyboard.cards.length ? '<p class="cr-left" style="margin-top:14px">Your plan is ready. Read it while we animate.</p>' + storyboardHtml(j, true) : "");
     } else if (st === "storyboard_ready") {
       h += previewHtml(j);
     } else if (st === "rendering") {
