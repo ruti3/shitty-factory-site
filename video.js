@@ -1,263 +1,240 @@
-// Private video page: storyboard review, paywall, render progress, download, fixes.
+// Private video page: Preview -> pay -> render -> download and fixes. One layout: a big centered video.
 (function () {
   var api = (window.FACTORY && window.FACTORY.api) || "";
   var token = new URLSearchParams(location.search).get("t") || "";
   var app = document.getElementById("app");
-  var last = null, timer = null, busy = false;
+  var last = null, timer = null;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function get(path) { return fetch(api + path).then(function (r) { return r.json(); }); }
   function post(path, body) {
     return fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json(); });
   }
+  var $ = function (id) { return document.getElementById(id); };
   // owner-only paywall skip: open the page once with &owner to save your admin password on this browser
   var OWNER_Q = /[?&]owner\b/.test(location.search);
   function ownerKey() { try { return localStorage.getItem("sf_ak") || ""; } catch (e) { return ""; } }
-  function viewKey() { return "sf_view_" + token; }
-  function getView() { try { return sessionStorage.getItem(viewKey()) || "written"; } catch (e) { return "written"; } }
-  function setView(v) { try { sessionStorage.setItem(viewKey(), v); } catch (e) {} }
-  function counterHtml(j) {
-    var n = Math.max(0, j.sb_changes_left || 0);
-    return '<span class="sb-count' + (n ? "" : " none") + '"><b>' + n + "</b> free change" + (n === 1 ? "" : "s") + " left</span>";
-  }
   function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
 
-  var STAGES = [["draw", "Drawing"], ["check", "Checking"], ["render", "Rendering"], ["final", "Final check"]];
-
-  function scriptHtml(s) {
-    var rows = [["Question", s.question], ["Teaser", s.teaser], ["Answer", s.answer], ["Call to action", s.cta]];
-    return '<ul class="script-lines">' + rows.filter(function (r) { return r[1]; }).map(function (r) { return "<li><b>" + r[0] + "</b> " + esc(r[1]) + "</li>"; }).join("") + "</ul>";
-  }
-
-  function progressHtml(p, fallback) {
-    p = p || { label: fallback, pct: null, eta_s: null, stage: "draw" };
-    var idx = STAGES.map(function (x) { return x[0]; }).indexOf(p.stage);
-    var pct = typeof p.pct === "number" ? p.pct : null;
-    var stages = STAGES.map(function (x, i) { return '<li class="' + (i < idx ? "done" : i === idx ? "on" : "") + '">' + x[1] + "</li>"; }).join("");
-    return '<div class="panel"><div class="progress-wrap">' +
-      '<div class="progress-label"><span><i class="pulse"></i>' + esc(p.label) + "</span><span>" + (p.eta_s ? "about " + secs(p.eta_s) + " left" : "") + "</span></div>" +
-      '<div class="bar big" role="progressbar" aria-valuemin="0" aria-valuemax="100"' + (pct != null ? ' aria-valuenow="' + pct + '"' : "") + '><i style="width:' + (pct != null ? Math.max(4, pct) : 12) + '%"></i></div>' +
-      '<ul class="stages">' + stages + "</ul></div>" +
-      '</div>';
-  }
+  var BEAT_LINE = { question: "question", tease: "teaser", answer: "answer", punch: "answer", black_cta: "cta" };
 
   function stepsHtml(cur) {
-    var names = ["Script", "Written visualboard", "Visualboard", "Render video", "Review"];
-    return '<ol class="tl" aria-label="Steps">' + names.map(function (n, i) {
-      var k = i + 1;
-      return '<li class="' + (k < cur ? "done" : k === cur ? "on" : "") + '"' + (k === cur ? ' aria-current="step"' : "") + '><b>' + (k < cur ? "\u2713" : k) + "</b><span>" + n + "</span></li>";
+    var names = ["Write", "Preview", "Get video"];
+    return '<ol class="cr-steps" aria-label="Steps">' + names.map(function (n, i) {
+      var k = i + 1, done = k < cur;
+      return '<li class="' + (done ? "done" : k === cur ? "on" : "") + '"' + (k === cur ? ' aria-current="step"' : "") + ">" + (done ? "✓ " : "") + n + "</li>";
     }).join("") + "</ol>";
   }
 
-  var BEAT_LINE = { question: "question", tease: "teaser", answer: "answer", punch: "answer", black_cta: "cta" };
-  var BEAT_NAME = { question: "The question", tease: "The teaser", answer: "The answer", punch: "The punch", black_cta: "The call to action" };
-  function viewerHtml(j) {
-    var cards = (j.storyboard && j.storyboard.cards) || [];
-    var strip = '<div class="v-dots" id="v-dots" role="tablist" aria-label="All cards">' + cards.map(function (c, i) {
-      return '<button type="button" role="tab" data-i="' + i + '" aria-label="Card ' + (i + 1) + '">' +
-        (c.sketch ? '<img alt="" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.sketch) + '">' : "") + "<b>" + (i + 1) + "</b></button>";
-    }).join("") + "</div>";
-    return '<div class="viewer" id="viewer" data-n="' + cards.length + '" tabindex="0" aria-label="Storyboard, card by card">' +
-      '<div class="v-frame"><div class="v-pic" id="v-pic"></div><p class="v-sub" id="v-sub"></p></div>' +
-      '<div class="v-side"><p class="v-count" id="v-count"></p><h2 class="v-beat" id="v-beat"></h2><p class="v-desc" id="v-desc"></p>' +
-      '<div class="v-nav"><button class="btn ghost" id="v-prev" type="button">Previous</button><button class="btn" id="v-next" type="button">Next card</button></div>' +
-      (j.sb_changes_left > 0 ? '<button class="v-change" id="v-change" type="button">Change this card</button>' +
-        '<div class="v-ask" id="v-ask" hidden><textarea class="ask" id="v-ask-t" maxlength="280"></textarea>' +
-        '<p class="err" id="v-ask-err" role="alert"></p><div class="say"><button class="btn ghost" id="v-ask-go" type="button">Send change</button></div></div>' : "") + "</div></div>" + strip;
+  // a video-shaped placeholder while the preview or the full video is being made
+  // waiting lines, swapped every few seconds so nobody stares at a bar
+  var QUIPS = {
+    preview: ["Teaching George to say your question with a straight face", "Plunging the creative pipes", "Consulting three scientists. Two said no",
+      "Drawing the man. He's not thrilled", "Locating the punchline. It was in the toilet", "Asking the poop for comment",
+      "Ironing the subtitles", "Making it look like we tried", "Peer review: the poop approved"],
+    render: ["Animating every single eyebrow raise", "George is doing take 47", "Adding the science sparkle", "Flushing out the bad frames",
+      "Zooming in on the important stuff", "Polishing the poop", "Rendering at full stupidity", "Rolling the grain. Artisanal grain",
+      "Packing your MP4 in a little box", "Almost there. Don't flush yet"]
+  };
+  var quipKind = "preview", quipI = 0, quipTimer = null;
+  function quipTick() {
+    var el = document.getElementById("cr-quip"); if (!el) { clearInterval(quipTimer); quipTimer = null; return; }
+    var list = QUIPS[quipKind]; quipI = (quipI + 1) % list.length;
+    el.classList.remove("in"); void el.offsetWidth; el.textContent = list[quipI] + "..."; el.classList.add("in");
   }
-  function wireViewer(j) {
-    var v = document.getElementById("viewer"); if (!v) return;
-    var cards = (j.storyboard && j.storyboard.cards) || [], i = 0, cur = -1;
-    var dots = document.querySelectorAll("#v-dots button");
-    function show(n) {
-      i = Math.max(0, Math.min(cards.length - 1, n)); var c = cards[i];
-      var line = c.beat === "black_cta" ? "" : ((j.script && j.script[BEAT_LINE[c.beat]]) || "");
-      var ask = document.getElementById("v-ask");
-      if (ask && cur !== i) { ask.hidden = true; document.getElementById("v-ask-t").value = ""; document.getElementById("v-ask-err").textContent = ""; }
-      cur = i;
-      var ta = document.getElementById("v-ask-t"); if (ta) ta.placeholder = "What should be different in card " + (i + 1) + "?";
-      document.getElementById("v-pic").innerHTML = c.sketch || "";
-      document.getElementById("v-sub").textContent = line;
-      document.getElementById("v-sub").hidden = !line;
-      document.getElementById("v-count").textContent = "Card " + (i + 1) + " of " + cards.length;
-      document.getElementById("v-beat").textContent = (BEAT_NAME[c.beat] || "Card");
-      document.getElementById("v-desc").textContent = c.picture;
-      document.getElementById("v-prev").disabled = i === 0;
-      var nx = document.getElementById("v-next"), last = i === cards.length - 1;
-      nx.disabled = false; nx.textContent = last ? "Generate video" : "Next card"; nx.classList.toggle("final", last);
-      dots.forEach(function (d, k) { d.setAttribute("aria-selected", k === i ? "true" : "false"); });
-    }
-    document.getElementById("v-prev").onclick = function () { show(i - 1); };
-    document.getElementById("v-next").onclick = function () {
-      if (i === cards.length - 1) { var g = document.getElementById("get"); if (g) g.click(); return; }
-      show(i + 1);
-    };
-    dots.forEach(function (d) { d.onclick = function () { show(+d.getAttribute("data-i")); }; });
-    var vc = document.getElementById("v-change");
-    if (vc) {
-      var box = document.getElementById("v-ask"), t = document.getElementById("v-ask-t"), er = document.getElementById("v-ask-err"), go = document.getElementById("v-ask-go");
-      vc.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) t.focus(); };
-      go.onclick = function () {
-        var txt = t.value.trim(); if (!txt) { er.textContent = "Write what should change."; return; }
-        go.disabled = true; er.textContent = "";
-        post("/api/job/" + token + "/change", { text: "Card " + (i + 1) + ": " + txt }).then(function (d) {
-          go.disabled = false;
-          if (d.errors) { er.textContent = d.errors.join(" "); return; }
-          setView("written"); poll(true);
-        }).catch(function () { go.disabled = false; er.textContent = "Couldn't reach the factory. Try again."; });
-      };
-      t.addEventListener("keydown", function (e) { e.stopPropagation(); });
-    }
-    v.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(i + 1); else if (e.key === "ArrowLeft") show(i - 1); });
-    if (cards.length) show(0);
+  var POOP = '<svg class="cr-poop" viewBox="0 -30 120 140" aria-hidden="true"><g class="cr-stink"><path d="M34 -4c-6-8 6-12 0-20"/><path d="M60 -10c-6-8 6-12 0-20"/><path d="M86 -4c-6-8 6-12 0-20"/></g>' +
+    '<g class="cr-body"><ellipse cx="60" cy="104" rx="42" ry="5" fill="#000" opacity=".25"/><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B"/>' +
+    '<path d="M32 70c4-14 20-14 26-8" stroke="#9A6137" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>' +
+    '<circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle class="cr-eye" cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle class="cr-eye" cx="78" cy="75" r="4.2" fill="#2B1B12"/>' +
+    '<path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/>' +
+    '<path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>';
+
+  function placeholderHtml(title, p, kind) {
+    p = p || {};
+    var pct = typeof p.pct === "number" ? p.pct : null;
+    if (kind !== quipKind) { quipKind = kind; quipI = 0; }
+    return '<div class="cr-stage" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + "</b>" +
+      '<p class="cr-quip in" id="cr-quip">' + esc(QUIPS[kind][quipI]) + "...</p><span>" +
+      esc(p.label || "Starting") + (p.eta_s ? " · about " + secs(p.eta_s) : "") + "</span></div>" +
+      '<div class="cr-ph-bar' + (pct == null ? " indet" : "") + '"><i' + (pct != null ? ' style="width:' + Math.max(4, pct) + '%"' : "") + "></i></div></div></div>";
   }
 
-  function gateHtml(j) {
-    var first = (j.storyboard && j.storyboard.cards || [])[0];
-    var sk = first && first.sketch ? '<div class="sk">' + first.sketch + "</div>" : "";
-    return '<section class="gate" hidden><div class="lock">' + sk + '<b><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></b></div>' +
-      '<div><p class="gate-k">Storyboard looks right?</p><h2>Now let\'s make it a real reel.</h2><p>Voice, music, animation, the works. You watch it render, then download the MP4.</p>' +
-      '<button class="btn" id="get" type="button">Get my video</button>' +
-      '<p class="fine">$3 once. Includes ' + j.fixes_left + " fixes after you watch it. If we can't make it, you don't pay.</p></div></section>" +
-      '<dialog class="sheet" id="sheet" aria-labelledby="sheet-h"><div class="sheet-in"><h2 id="sheet-h">Unlock your video</h2>' +
-      '<div class="amount">$3<small>once, no account</small></div><ul><li>Up to 20 seconds, vertical, with voice and music</li><li>' + j.fixes_left + ' fixes after you watch it</li><li>If we can\'t make it, you don\'t pay</li></ul>' +
-      '<button class="btn wide" id="pay" type="button">Continue to payment</button><p class="secure">Secure checkout on the next page.</p><button class="close" id="sheet-x" type="button">Keep editing</button></div></dialog>';
+  function storyboardHtml(j, open) {
+    var cards = (j.storyboard && j.storyboard.cards) || [];
+    return '<details class="cr-sb"' + (open ? " open" : "") + "><summary>View full storyboard</summary><ol>" + cards.map(function (c, i) {
+      var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
+      var pic = c.beat === "black_cta" ? "Black end card" : c.picture;
+      return "<li><b>" + (i + 1) + "</b><span>" + (line ? "<q>" + esc(line) + "</q>" : "") + '<span class="pic">' + esc(pic) + "</span></span></li>";
+    }).join("") + "</ol></details>";
+  }
+
+  function previewHtml(j) {
+    var free = Math.max(0, j.sb_changes_left || 0);
+    var first = ((j.storyboard && j.storyboard.cards) || [])[0];
+    var stage = j.preview
+      ? '<div class="cr-stage"><video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video></div>'
+      : '<div class="cr-stage">' + (first && first.sketch ? first.sketch : "") + "</div>";
+    return "<h1>Your shit is taking shape.</h1>" +
+      (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") + stage +
+      '<div class="cr-actions"><a class="cr-sec" id="pv-edit" href="./?edit=1#make">Edit script</a>' +
+      '<button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Change visual</button></div>" +
+      '<p class="cr-left">' + (free ? free + " free visual change" + (free === 1 ? "" : "s") + " left" : "No free visual changes left") + "</p>" +
+      storyboardHtml(j, !j.preview) +
+      (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
+        '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
+      '<div class="cr-buy"><button class="cr-cta" id="get" type="button">Create full video · $' + (j.price || 3) + "</button>" +
+      '<p class="cr-fine">One-time payment · ' + j.fixes_left + " revisions included</p><p class=\"err\" id=\"pay-err\" role=\"alert\"></p></div>" +
+      (free ? '<dialog class="cr-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in"><h2 id="chg-h">Change visual</h2>' +
+        '<label for="chg" class="cr-fine" style="text-align:left">Say what to change. We remake the preview.</label>' +
+        '<textarea id="chg" maxlength="300" placeholder="Make it a kitchen. Add a cat in scene 2."></textarea>' +
+        '<p class="err" id="chg-err" role="alert"></p><button class="cr-cta" id="chg-go" type="button">Remake preview</button>' +
+        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' : "");
+  }
+
+  function doneHtml(j) {
+    var v = j.versions[j.versions.length - 1];
+    var src = api + "/api/job/" + token + "/video/" + v.n;
+    var h = "<h1>Your shitty video is ready.</h1>" + (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
+      '<div class="cr-stage"><video controls playsinline preload="metadata" src="' + src + '"></video></div>' +
+      '<div style="margin-top:18px"><a class="cr-cta" href="' + src + '?download=1" download>Download video</a></div>' +
+      (j.fixes_left > 0
+        ? '<div class="cr-actions"><button class="cr-sec" type="button" data-fix="visual">Change visual</button><button class="cr-sec" type="button" data-fix="script">Edit script</button></div>' +
+          '<p class="cr-left">' + j.fixes_left + " revision" + (j.fixes_left === 1 ? "" : "s") + " left, included</p>"
+        : '<p class="cr-left">You used both revisions.</p>') +
+      '<p style="text-align:center;margin:6px 0 0"><a class="cr-link" href="./">Create another</a></p>' +
+      (j.fixes_left > 0 ? '<dialog class="cr-sheet" id="fix-sheet" aria-labelledby="fix-h"><div class="cr-sheet-in"><h2 id="fix-h">Change visual</h2>' +
+        '<div id="fix-lines" class="cr-lines" hidden>' + [["question", "Question", 70], ["teaser", "Teaser", 45], ["answer", "Punchline", 50], ["cta", "End card", 40]].map(function (r) {
+          return '<label class="cr-ln"><span>' + r[1] + '</span><input type="text" id="fl-' + r[0] + '" maxlength="' + r[2] + '" value="' + esc((j.script || {})[r[0]] || "") + '"></label>';
+        }).join("") + "</div>" +
+        '<label for="fix" class="cr-fine" id="fix-hint" style="text-align:left"></label>' +
+        '<textarea id="fix" maxlength="280"></textarea><p class="err" id="fix-err" role="alert"></p>' +
+        '<button class="cr-cta" id="fix-go" type="button">Remake my video</button><p class="cr-fine">Uses 1 of your ' + j.fixes_left + ' revisions</p>' +
+        '<button class="cr-link" id="fix-x" type="button">Cancel</button></div></dialog>' : "");
+    return h;
   }
 
   function render(j) {
     var h = "", st = j.status;
-    if (st === "storyboarding") {
-      h += "<h1>Writing your plan</h1><p class=\"sub\">This takes about 20 seconds.</p>" + progressHtml(j.progress, "Writing your plan");
-    } else if (st === "storyboard_ready" && getView() === "written") {
-      h += "<h1>Your written visualboard</h1><p class=\"sub\">Read the plan, scene by scene.</p>" + '<div class="sb-bar">' + counterHtml(j) + "</div>";
-      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
-      h += '<div class="panel"><ol class="wb">' + ((j.storyboard && j.storyboard.cards) || []).map(function (c, i) {
-        var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
-        return '<li><b class="wb-n">' + (i + 1) + '</b><div><p class="wb-beat">' + esc(BEAT_NAME[c.beat] || "Card") + "</p><p class=\"wb-pic\">" + esc(c.picture) + "</p>" +
-          (line ? '<p class="wb-line">\u201c' + esc(line) + "\u201d</p>" : "") +
-          (j.sb_changes_left > 0 ? '<button class="wb-chg" type="button" data-i="' + i + '">Change this scene</button>' +
-            '<div class="wb-ask" hidden><textarea class="ask" maxlength="280" placeholder="What should be different in this scene?"></textarea>' +
-            '<p class="err" role="alert"></p><div class="say"><button class="btn ghost wb-send" type="button">Send change</button></div></div>' : "") +
-          "</div></li>";
-      }).join("") + '</ol><div class="say"><button class="btn" id="wb-go" type="button">Looks good, draw it</button></div></div>';
-      if (j.sb_changes_left > 0) {
-        h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
-          '<textarea class="ask" id="chg" maxlength="300" placeholder="Scene 3: make the cat bigger. Scene 1: put it in a kitchen."></textarea>' +
-          '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the plan</button></div></div>';
-      }
+    if (st === "storyboarding" || (st === "storyboard_ready" && j.drawing)) {
+      h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your preview", j.progress || { label: "Writing the plan" }, "preview");
     } else if (st === "storyboard_ready") {
-      h += "<h1>Your visualboard</h1><p class=\"sub\">Flip through it, card by card.</p>" +
-        '<div class="sb-bar"><button class="btn ghost sb-back" id="wb-back" type="button">\u2190 <span class="lg">Back to the&nbsp;</span>written version</button>' + counterHtml(j) + "</div>";
-      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
-      if (j.drawing) { h += progressHtml(j.progress, "Drawing your cards"); }
-      else h += '<div class="panel">' + viewerHtml(j) + "</div>";
-      if (OWNER_Q && !ownerKey()) {
-        h += '<div class="panel"><label for="ak" style="font-weight:650">Owner password (skips payment on this browser)</label>' +
-          '<input type="password" id="ak" autocomplete="current-password"><div class="say"><button class="btn ghost" id="ak-go" type="button">Save</button></div></div>';
-      }
-      if (j.sb_changes_left > 0) {
-        h += '<div class="panel chg-panel"><label for="chg" style="font-weight:650">What should change?</label>' +
-          '<textarea class="ask" id="chg" maxlength="300" placeholder="Card 3: make the cat bigger. Card 1: put the scene in a kitchen."></textarea>' +
-          '<p class="err" id="chg-err" role="alert"></p><div class="say"><button class="btn ghost" id="chg-go">Change the storyboard</button></div></div>';
-      }
-      if (!j.drawing) h += gateHtml(j);
+      h += previewHtml(j);
     } else if (st === "rendering") {
-      h += "<h1>Making your video</h1><p class=\"sub\">Paid and on its way.</p>" + progressHtml(j.progress, "Starting");
+      h += "<h1>Making your full video.</h1>" + placeholderHtml("Paid, on its way", j.progress, "render");
     } else if (st === "done") {
-      var v = j.versions[j.versions.length - 1];
-      h += "<h1>Your video is ready</h1><p class=\"sub\">" + v.seconds.toFixed(0) + " seconds. Download it and post it.</p>";
-      if (j.message) h += '<p class="notice">' + esc(j.message) + "</p>";
-      h += '<div class="player"><video controls playsinline preload="metadata" src="' + api + "/api/job/" + token + "/video/" + v.n + '"></video></div>' +
-        '<label class="check" style="justify-content:center"><input type="checkbox" id="feat"' + (j.feature_ok ? " checked" : "") + '> <span>Feature my video on Curio Shitty <em>(you can change your mind)</em></span></label>' +
-        '<div id="feat-handle" style="max-width:340px;margin:0 auto 16px"' + (j.feature_ok ? "" : " hidden") + '><input type="text" id="handle" maxlength="31" placeholder="Instagram handle to tag (optional)" value="' + esc(j.handle) + '"></div>' +
-        '<div class="say" style="justify-content:center"><a class="btn inline" href="' + api + "/api/job/" + token + "/video/" + v.n + '?download=1" download>Download the MP4</a></div>';
-      if (j.fixes_left > 0) {
-        h += '<div class="panel" style="margin-top:24px"><label for="fix" style="font-weight:650">Want a fix? ' + j.fixes_left + " left, included.</label>" +
-          '<p class="sub" style="margin:4px 0 8px">The picture, or the voice: slower, faster, a longer pause, a word said differently.</p>' +
-          '<textarea class="ask" id="fix" maxlength="300" placeholder="Say the answer slower and make the toilet bigger."></textarea>' +
-          '<p class="err" id="fix-err" role="alert"></p><div class="say"><button class="btn ghost" id="fix-go">Fix it</button></div></div>';
-      } else {
-        h += '<p class="sub" style="text-align:center;margin-top:20px">You used both fixes. Want another take? <a href="./">Start a new one.</a></p>';
-      }
+      h += doneHtml(j);
     } else if (st === "too_long") {
-      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="btn inline" href="./">Edit your lines</a></p>';
+      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="cr-sec" href="./?edit=1#make" id="pv-edit">Edit script</a></p>';
     } else if (st === "failed") {
-      h += "<h1>We couldn't finish this one</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="btn inline" href="./">Start a new one</a></p>';
+      h += "<h1>We couldn't finish this one</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     } else {
-      h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="btn inline" href="./">Start a new one</a></p>';
+      h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     }
-    var step = { storyboarding: 2, storyboard_ready: getView() === "written" ? 2 : 3, rendering: 4, done: 5 }[st];
-    app.innerHTML = '<div class="reveal">' + (step ? stepsHtml(step) : "") + h + "</div>";
+    var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
+    app.innerHTML = (step ? stepsHtml(step) : "") + h;
+    if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 2800);
     wire(j);
   }
 
+  function sheet(id) {
+    var d = $(id); if (!d) return null;
+    var open = function () { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+    var close = function () { if (d.close) d.close(); else d.removeAttribute("open"); };
+    d.addEventListener("click", function (e) { if (e.target === d) close(); });
+    return { open: open, close: close };
+  }
+
+  function checkout(btn) {
+    var label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Opening checkout...";
+    post("/api/job/" + token + "/checkout").then(function (d) {
+      if (d.url) { location.href = d.url; return; }
+      btn.disabled = false; btn.textContent = label; $("pay-err").textContent = d.error || "Checkout isn't available right now.";
+    }).catch(function () { btn.disabled = false; btn.textContent = label; $("pay-err").textContent = "Couldn't reach the factory. Try again."; });
+  }
+
   function wire(j) {
-    wireViewer(j);
-    document.querySelectorAll(".wb-chg").forEach(function (b) {
-      var box = b.nextElementSibling, ta = box.querySelector("textarea"), er = box.querySelector(".err"), send = box.querySelector(".wb-send");
-      b.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) ta.focus(); };
-      send.onclick = function () {
-        var t = ta.value.trim(); if (!t) { er.textContent = "Write what should change."; return; }
-        send.disabled = true; er.textContent = "";
-        post("/api/job/" + token + "/change", { text: "Scene " + (+b.getAttribute("data-i") + 1) + ": " + t }).then(function (d) {
-          send.disabled = false;
-          if (d.errors) { er.textContent = d.errors.join(" "); return; }
-          setView("written"); poll(true);
-        }).catch(function () { send.disabled = false; er.textContent = "Couldn't reach the factory. Try again."; });
-      };
-    });
-    var wg = document.getElementById("wb-go");
-    if (wg) wg.onclick = function () { setView("visual"); render(j); window.scrollTo(0, 0); };
-    var wbk = document.getElementById("wb-back");
-    if (wbk) wbk.onclick = function (e) { e.preventDefault(); setView("written"); render(j); window.scrollTo(0, 0); };
-    var akg = document.getElementById("ak-go");
-    if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", document.getElementById("ak").value.trim()); } catch (e) {} render(j); };
-    var get = document.getElementById("get"), sheet = document.getElementById("sheet");
-    if (get && ownerKey()) {
-      get.textContent = "Generate video (owner, free)";
-      get.onclick = function () {
-        get.disabled = true;
+    var pe = $("pv-edit");
+    if (pe) pe.onclick = function () { try { sessionStorage.setItem("sf_edit", JSON.stringify(j.script || {})); } catch (e) {} };
+    var cs = sheet("chg-sheet");
+    if (cs && $("pv-chg")) {
+      $("pv-chg").onclick = function () { cs.open(); $("chg").focus(); };
+      $("chg-x").onclick = cs.close;
+    }
+    var akg = $("ak-go");
+    if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", $("ak").value.trim()); } catch (e) {} render(j); };
+    var g = $("get");
+    if (g && ownerKey()) {
+      g.textContent = "Create full video (owner, free)";
+      g.onclick = function () {
+        g.disabled = true;
         fetch(api + "/api/admin/job/" + token + "/free", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Key": ownerKey() }, body: "{}" })
           .then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); })
           .then(function (x) {
-            get.disabled = false;
-            if (x[0] === 403) { try { localStorage.removeItem("sf_ak"); } catch (e) {} alert("Wrong owner password. Open the page with &owner to enter it again."); return; }
-            if (x[1].error) { alert(x[1].error); return; }
+            g.disabled = false;
+            if (x[0] === 403) { try { localStorage.removeItem("sf_ak"); } catch (e) {} $("pay-err").textContent = "Wrong owner password. Open the page with &owner to enter it again."; return; }
+            if (x[1].error) { $("pay-err").textContent = x[1].error; return; }
             poll(true);
-          }).catch(function () { get.disabled = false; });
+          }).catch(function () { g.disabled = false; });
       };
-    } else if (get && sheet) {
-      get.onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", ""); };
-      document.getElementById("sheet-x").onclick = function () { if (sheet.close) sheet.close(); else sheet.removeAttribute("open"); };
-      sheet.addEventListener("click", function (e) { if (e.target === sheet && sheet.close) sheet.close(); });
+    } else if (g) {
+      g.onclick = function () { checkout(g); };   // straight to checkout: price and terms are on the button
     }
-    var pay = document.getElementById("pay");
-    if (pay) pay.onclick = function () {
-      pay.disabled = true; pay.textContent = "Opening checkout...";
-      post("/api/job/" + token + "/checkout").then(function (d) {
-        if (d.url) location.href = d.url; else { pay.disabled = false; pay.textContent = "Continue to payment"; alert(d.error || "Checkout isn't available right now."); }
-      }).catch(function () { pay.disabled = false; pay.textContent = "Continue to payment"; });
-    };
     function ask(btnId, areaId, errId, path) {
-      var b = document.getElementById(btnId); if (!b) return;
+      var b = $(btnId); if (!b) return;
       b.onclick = function () {
-        var t = document.getElementById(areaId).value.trim(), err = document.getElementById(errId);
+        var t = $(areaId).value.trim(), err = $(errId);
         if (!t) { err.textContent = "Write what should change."; return; }
         b.disabled = true; err.textContent = "";
         post(path, { text: t }).then(function (d) {
           b.disabled = false;
           if (d.errors) { err.textContent = d.errors.join(" "); return; }
-          if (path.indexOf("/change") > 0) setView("written");
+          if (cs) cs.close();
           poll(true);
         }).catch(function () { b.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
       };
     }
-    var ft = document.getElementById("feat");
-    var hd = document.getElementById("handle"), hw = document.getElementById("feat-handle");
+    ask("chg-go", "chg", "chg-err", "/api/job/" + token + "/change");
+    var fs = sheet("fix-sheet"), fixMode = "visual";
+    var FIX = {
+      visual: ["Change visual", "Say what to change in the picture. We remake the video.", "Make the toilet bigger and put a cat on the sofa."],
+      script: ["Edit script", "Anything about how George says it? (optional)", "Say the punchline slower."]
+    };
+    document.querySelectorAll("[data-fix]").forEach(function (b) {
+      b.onclick = function () {
+        fixMode = b.getAttribute("data-fix"); var f = FIX[fixMode];
+        $("fix-h").textContent = f[0]; $("fix-hint").textContent = f[1]; $("fix").placeholder = f[2];
+        $("fix-lines").hidden = fixMode !== "script"; $("fix").style.minHeight = fixMode === "script" ? "64px" : "";
+        fs.open(); (fixMode === "script" ? $("fl-question") : $("fix")).focus();
+      };
+    });
+    if (fs) $("fix-x").onclick = fs.close;
+    var fg = $("fix-go");
+    if (fg) fg.onclick = function () {
+      var t = $("fix").value.trim(), err = $("fix-err"), text;
+      if (fixMode === "script") {
+        var names = { question: "Question", teaser: "Teaser", answer: "Punchline", cta: "End card" }, changed = [];
+        Object.keys(names).forEach(function (k) {
+          var v = $("fl-" + k).value.trim();
+          if (v !== ((j.script || {})[k] || "").trim()) changed.push(names[k] + ': "' + v + '"');
+        });
+        if (!changed.length && !t) { err.textContent = "Change a line or tell us how George should say it."; return; }
+        text = (changed.length ? "Use these new lines exactly. " + changed.join("; ") + ". " : "") + (t ? "Voice: " + t : "");
+        if (text.length > 300) { err.textContent = "That's a lot at once. Change fewer lines in this revision."; return; }
+      } else {
+        if (!t) { err.textContent = "Write what should change."; return; }
+        text = "Picture: " + t;
+      }
+      fg.disabled = true; err.textContent = "";
+      post("/api/job/" + token + "/fix", { text: text }).then(function (d) {
+        fg.disabled = false;
+        if (d.errors) { err.textContent = d.errors.join(" "); return; }
+        fs.close(); poll(true);
+      }).catch(function () { fg.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
+    };
+    var ft = $("feat"), hd = $("handle"), hw = $("feat-handle");
     function saveFeat() { post("/api/job/" + token + "/feature", { ok: ft.checked, handle: hd ? hd.value : "" }); }
     if (ft) { ft.onchange = function () { if (hw) hw.hidden = !ft.checked; saveFeat(); }; if (hd) hd.onchange = saveFeat; }
-    ask("chg-go", "chg", "chg-err", "/api/job/" + token + "/change");
-    ask("fix-go", "fix", "fix-err", "/api/job/" + token + "/fix");
   }
 
   function poll(force) {
@@ -265,9 +242,10 @@
     if (!api || !token) { app.innerHTML = '<h1>Demo mode</h1><p class="sub">Open this page from your video link.</p>'; return; }
     get("/api/job/" + token).then(function (j) {
       if (j.error) { app.innerHTML = '<h1>Link not found</h1><p class="sub">Check your email for the right link.</p>'; return; }
-      var sig = JSON.stringify([j.status, j.drawing, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
-      var typing = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
-      if (force || sig !== last) { if (!typing || force) { last = sig; render(j); } }
+      var sig = JSON.stringify([j.status, j.drawing, j.preview, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
+      var busy = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
+      var sheetOpen = document.querySelector("dialog[open]");
+      if (force || (sig !== last && !busy && !sheetOpen)) { last = sig; render(j); }
       var live = ["storyboarding", "rendering"].indexOf(j.status) >= 0 || j.drawing;
       timer = setTimeout(poll, live ? 2000 : 8000);
     }).catch(function () { timer = setTimeout(poll, 5000); });

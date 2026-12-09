@@ -37,7 +37,7 @@
     barI.style.width = pct + "%";
     bar.classList.toggle("warn", s > 16 && s <= MAX_SECONDS);
     bar.classList.toggle("over", s > MAX_SECONDS);
-    $("meter-val").textContent = (any ? (Math.round(s * 10) / 10).toFixed(1) : "0") + " of 20 seconds";
+    $("meter-val").textContent = (any ? Math.round(s) : 0) + "s / 20s";
     $("meter-val").classList.toggle("over", s > MAX_SECONDS);
     $("err-all").textContent = s > MAX_SECONDS ? "That is too long for 20 seconds. Shorten a line." : "";
   }
@@ -101,9 +101,20 @@
       if (liveImg) liveImg.src = "assets/still-" + ex.still + ".jpg";
       document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
       beat = "question"; update(); paintLive();
-      $("email").focus({ preventScroll: window.innerWidth > 900 });
+      $("go").focus({ preventScroll: true });
     });
   });
+
+  // "Edit my words" from the preview page: refill the form with their lines
+  if (/[?&]edit=1/.test(location.search)) {
+    try {
+      var prev = JSON.parse(sessionStorage.getItem("sf_edit") || "{}");
+      Object.keys(LIMITS).forEach(function (k) { if (prev[k] != null && $(k)) $(k).value = prev[k]; });
+      var em = localStorage.getItem("sf_email"); if (em) $("email").value = em;
+      update();
+      setTimeout(function () { $("question").focus(); }, 300);
+    } catch (e) {}
+  }
 
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -114,15 +125,17 @@
     showErrors({});
     var btn = $("go"); btn.disabled = true; btn.textContent = "Starting...";
     var api = (window.FACTORY && window.FACTORY.api) || "";
-    if (!api) { btn.disabled = false; btn.textContent = "Create video"; $("err-all").textContent = "Demo mode: the backend isn't connected yet."; return; }
-    var body = Object.assign({}, v, { email: email, feature_ok: false, handle: "" });
+    if (!api) { btn.disabled = false; btn.textContent = "Generate free preview"; $("err-all").textContent = "Demo mode: the backend isn't connected yet."; return; }
+    try { localStorage.setItem("sf_email", email); } catch (e) {}
+    var feat = $("feat") && $("feat").checked;
+    var body = Object.assign({}, v, { email: email, feature_ok: !!feat, handle: feat ? $("handle").value.trim().replace(/^@/, "") : "" });
     fetch(api + "/api/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.errors) { showErrors(d.errors); btn.disabled = false; btn.textContent = "Create video"; return; }
+        if (d.errors) { showErrors(d.errors); btn.disabled = false; btn.textContent = "Generate free preview"; return; }
         location.href = "video.html?t=" + encodeURIComponent(d.token);
       })
-      .catch(function () { btn.disabled = false; btn.textContent = "Create video"; $("err-all").textContent = "Couldn't reach the factory. Try again in a minute."; });
+      .catch(function () { btn.disabled = false; btn.textContent = "Generate free preview"; $("err-all").textContent = "Couldn't reach the factory. Try again in a minute."; });
   });
 
   // sample reels: muted autoplay, tap to hear one at a time
@@ -139,7 +152,17 @@
   });
 
   function toForm(e) { e.preventDefault(); ($("make") || form).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); setTimeout(function () { $("question").focus({ preventScroll: true }); }, reduce ? 0 : 450); }
-  $("up").addEventListener("click", toForm);
+  if ($("up")) $("up").addEventListener("click", toForm);
+  if ($("feat")) $("feat").addEventListener("change", function () { $("feat-handle").hidden = !$("feat").checked; if ($("feat").checked) $("handle").focus(); });
+
+  // "See an example": the real reel in a bottom sheet
+  var exs = $("ex-sheet"), exv = $("ex-v");
+  if (exs && $("ex-open")) {
+    $("ex-open").addEventListener("click", function () { if (exs.showModal) exs.showModal(); else exs.setAttribute("open", ""); exv.play().catch(function () {}); });
+    var shut = function () { exv.pause(); if (exs.close) exs.close(); else exs.removeAttribute("open"); };
+    $("ex-close").addEventListener("click", shut);
+    exs.addEventListener("click", function (e) { if (e.target === exs) shut(); });
+  }
   if ($("start")) $("start").addEventListener("click", toForm);
   if ($("pricego")) $("pricego").addEventListener("click", toForm);
   if ($("navgo")) $("navgo").addEventListener("click", toForm);
