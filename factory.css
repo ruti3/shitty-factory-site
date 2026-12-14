@@ -243,3 +243,10 @@ dialog.vp-sheet { background: #FBF8F0; border: 2px solid var(--ink); border-bott
 .vp-note { margin: 0; text-align: center; font-size: .85rem; color: var(--ink-soft); }
 .vp-page .cr-cta { border-radius: 999px; font-family: var(--font-display); font-weight: 700; box-shadow: 0 5px 0 var(--coral-deep); }
 .vp-page .cr-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--coral-deep); }
+/* same size for both buttons (ruthi 2026-12-14) */
+.vp-page .cr-actions { display: block; margin: 14px 0 0; }
+.vp-page .vp-edit, .vp-page .cr-cta { width: 100%; min-height: 58px; border-radius: 999px; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; padding: 0 20px; }
+.vp-page .vp-edit { box-shadow: 0 5px 0 var(--ink); }
+.vp-page .vp-edit:active { box-shadow: 0 2px 0 var(--ink); }
+.vp-page .cr-buy { margin-top: 14px; }
+.vp-page .cr-stage:not(.cr-compact) { width: min(220px, 50vw); }
