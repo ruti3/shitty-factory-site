@@ -79,6 +79,10 @@
       '<div class="cr-pwait-bar"><i id="cr-pbar" style="width:' + previewPct() + '%"></i></div>' + previewSteps(j) + "</div>";
   }
 
+  var PENCIL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="#F4C451" stroke="#19243B" stroke-width="2" stroke-linejoin="round"/><path d="M13 7l4 4" stroke="#19243B" stroke-width="2"/></svg>';
+  // quick starts for the edit box: tap one and it begins the sentence for them
+  var EDIT_CHIPS = [["New words", "Change the words to: "], ["Funnier punchline", "Make the punchline funnier. "], ["Different place", "Put him in a "], ["Add something", "Add a "], ["Slower voice", "George should say it slower. "]];
+
   function placeholderHtml(title, p, kind) {
     p = p || {};
     var pct = typeof p.pct === "number" ? p.pct : null;
@@ -126,18 +130,21 @@
       '<p class="cr-pv-sub">' + (anim ? "Rough sketch only, it is not what your video looks like. The real animated preview replaces it in about a minute." : "The first few seconds of your reel. Pay to get the whole thing.") + "</p>" +
       (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
       (anim ? previewBarHtml(j) : "") + stage +
-      '<div class="cr-actions"><button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Edit video</button></div>" +
-      '<p class="cr-left">' + (anim ? "You can edit once the animation is in" : free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
+      '<div class="cr-actions"><button class="vp-edit" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">" + PENCIL + "<span>Edit video</span>" +
+        '<small>' + (free ? free + " free change" + (free === 1 ? "" : "s") : "No free changes left") + "</small></button></div>" +
       (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
         '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
       '<div class="cr-buy"><button class="cr-cta" id="get" type="button"' + (anim ? " disabled" : "") + ">" + (anim ? "Finishing your preview..." : "Generate full video · $" + (j.price || 3)) + "</button>" +
       '<p class="err" id="pay-err" role="alert"></p></div>' +
       // one box for every change, in their own words (ruthi 2026-12-14)
-      (free ? '<dialog class="cr-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in"><h2 id="chg-h">Edit video</h2>' +
-        '<label for="chg" class="cr-fine" style="text-align:left">Tell us what to change: the words, the picture, anything. We remake the preview.</label>' +
-        '<textarea id="chg" maxlength="400" placeholder="Make the punchline: It\'s wet because it\'s water. And put him in a kitchen."></textarea>' +
-        '<p class="err" id="chg-err" role="alert"></p><button class="cr-cta" id="chg-go" type="button">Remake preview</button>' +
-        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' : "");
+      (free ? '<dialog class="cr-sheet vp-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in">' +
+        '<div class="vp-sh-top"><h2 id="chg-h">Edit video</h2><span class="vp-left">' + free + " free change" + (free === 1 ? "" : "s") + ' left</span>' +
+        '<button class="vp-x" id="chg-x" type="button" aria-label="Close">&times;</button></div>' +
+        '<label for="chg" class="vp-ask">What should we change?</label>' +
+        '<div class="vp-chips" role="group" aria-label="Ideas">' + EDIT_CHIPS.map(function (c, i) { return '<button type="button" class="vp-chip" data-chip="' + i + '">' + esc(c[0]) + "</button>"; }).join("") + "</div>" +
+        '<textarea id="chg" maxlength="400" placeholder="Say it like you\'d text a friend. For example: make the punchline funnier, put him in a kitchen."></textarea>' +
+        '<p class="err" id="chg-err" role="alert"></p><button class="vp-go" id="chg-go" type="button">Remake my preview</button>' +
+        '<p class="vp-note">Takes about a minute. Uses 1 free change.</p></div></dialog>' : "");
   }
 
   function doneHtml(j) {
@@ -237,6 +244,12 @@
     if (cs && $("pv-chg")) {
       $("pv-chg").onclick = function () { cs.open(); $("chg").focus(); };
       $("chg-x").onclick = cs.close;
+      document.querySelectorAll(".vp-chip").forEach(function (b) {
+        b.onclick = function () {
+          var t = $("chg"), add = EDIT_CHIPS[+b.getAttribute("data-chip")][1];
+          t.value = (t.value.trim() ? t.value.trim() + " " : "") + add; t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+        };
+      });
     }
     var akg = $("ak-go");
     if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", $("ak").value.trim()); } catch (e) {} render(j); };
