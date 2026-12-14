@@ -106,7 +106,7 @@
       Object.keys(LIMITS).forEach(function (k) { $(k).value = ex[k]; });
       if (liveImg) liveImg.src = "assets/still-" + ex.still + ".jpg";
       document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
-      beat = "question"; update(); paintLive();
+      beat = "question"; update(); paintLive(); toScript();
       $("go").focus({ preventScroll: true });
     });
   });
@@ -135,8 +135,10 @@
   $("question").addEventListener("focus", function () { var ex = CYCLE[cyc.i]; $("question").placeholder = ex.question; });
 
   // "Write the rest for me": they type only the question, the AI drafts teaser, punchline and end card (ruthi 2026-12-14)
+  function toScript() { form.classList.remove("step1"); }
   function draftRest(thenMsg) {
-    var q = plain($("question").value).trim(), btn = $("draft"), msg = $("draft-msg");
+    var step1 = form.classList.contains("step1");
+    var q = plain($("question").value).trim(), btn = step1 ? $("write") : $("draft"), msg = $("draft-msg");
     var api = (window.FACTORY && window.FACTORY.api) || "";
     if (!q) { showErrors({ question: ["Type your question first."] }); return Promise.resolve(false); }
     if (q.slice(-1) !== "?") { showErrors({ question: ["End the question with a question mark."] }); return Promise.resolve(false); }
@@ -146,8 +148,9 @@
     return fetch(api + "/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        btn.disabled = false; btn.textContent = "Write another version";
-        if (d.errors) { showErrors(d.errors); btn.textContent = was; return false; }
+        btn.disabled = false; btn.textContent = was;
+        if (d.errors) { showErrors(d.errors); return false; }
+        toScript();
         ["teaser", "answer", "cta"].forEach(function (k) {
           var el = $(k); el.value = d[k] || ""; el.classList.remove("drafted"); void el.offsetWidth; el.classList.add("drafted");
         });
@@ -158,12 +161,15 @@
       .catch(function () { btn.disabled = false; btn.textContent = was; msg.textContent = "Couldn't reach the factory. Try again in a minute."; return false; });
   }
   if ($("draft")) $("draft").addEventListener("click", function () { draftRest(); });
+  if ($("write")) $("write").addEventListener("click", function () { draftRest(" "); });
+  if ($("self")) $("self").addEventListener("click", function () { toScript(); $(plain($("question").value).trim() ? "teaser" : "question").focus(); });
 
   // "Edit my words" from the preview page: refill the form with their lines
   if (/[?&]edit=1/.test(location.search)) {
     try {
       var prev = JSON.parse(sessionStorage.getItem("sf_edit") || "{}");
       Object.keys(LIMITS).forEach(function (k) { if (prev[k] != null && $(k)) $(k).value = prev[k]; });
+      toScript();
       var em = localStorage.getItem("sf_email"); if (em) $("email").value = em;
       update();
       setTimeout(function () { $("question").focus(); }, 300);
@@ -173,11 +179,8 @@
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var v = values(), email = $("email").value;
-    // only the question typed: write the rest first and let them look before generating
-    if (v.question.trim() && !v.answer.trim() && !v.cta.trim() && !v.teaser.trim() && $("draft")) {
-      draftRest("We wrote the rest for you. Change anything, then press Generate video.").then(function (ok) { if (ok) $("go").focus({ preventScroll: true }); });
-      return;
-    }
+    // step 1 (just the question): Enter writes the script first, they look at it before generating
+    if (form.classList.contains("step1")) { draftRest(" "); return; }
     var errs = localCheck(v, email);
     if (Object.keys(errs).length) { showErrors(errs); return; }
     if (estimate(v) > MAX_SECONDS) { showErrors({ _all: ["That is too long for 20 seconds. Shorten a line."] }); return; }

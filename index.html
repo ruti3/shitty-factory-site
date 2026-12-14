@@ -91,6 +91,18 @@
 .lp-draft-msg{font-size:.85rem;font-weight:700;opacity:.85}
 .inp input.drafted{animation:lpdraft 1.2s ease-out}
 @keyframes lpdraft{0%{box-shadow:0 0 0 3px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
+
+/* step 1 = only the question (ruthi 2026-12-14); step 2 = the whole script, written for them, editable */
+#form .q1-h,#form .q1-go{display:none}
+#form.step1 .field:not([data-f=question]),#form.step1 .meter,#form.step1 .lp-feat,#form.step1 #go,#form.step1 .lp-draft,#form.step1 .q2-l,#form.step1 .s2-h{display:none}
+#form.step1 .q1-h{display:block;font-family:var(--font-display,inherit);font-size:clamp(1.5rem,4.5vw,2rem);line-height:1.15;font-weight:700;margin:0 0 14px}
+.step1 .field[data-f=question]{display:block}
+.step1 .field[data-f=question] input{font-size:1.15rem;padding-top:16px;padding-bottom:16px}
+#form.step1 .q1-go{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
+.step1 .studio-grid{display:block}
+.step1 .studio-fields{border:0;padding:0}
+.lp-self{appearance:none;border:0;background:none;color:inherit;font:inherit;font-size:.9rem;font-weight:700;text-decoration:underline;opacity:.75;cursor:pointer;padding:6px}
+.s2-h{font-weight:800;font-size:1.05rem;margin:0 0 14px}
 </style>
 </head>
 <body class="mix bath">
@@ -129,14 +141,18 @@
 <section class="maker" id="make">
   <div class="wrap">
     <h2 class="maker-h" style="margin-bottom:22px">Let's make some <em>shit</em>.</h2>
-    <form class="form studio wide" id="form" novalidate autocomplete="off">
+    <form class="form studio wide step1" id="form" novalidate autocomplete="off">
         <div class="studio-grid">
           <div class="studio-fields">
+          <p class="s2-h" id="s2-h">Your script. Change anything you like.</p>
           <div class="field" data-f="question">
-            <label for="question"><b class="n">1</b><span>Question</span></label>
+            <label for="question" class="q1-h">What's your shitty question?</label>
+            <label for="question" class="q2-l"><b class="n">1</b><span>Question</span></label>
             <div class="inp"><input type="text" id="question" maxlength="120" placeholder="Have you ever wondered why your poop smells like shit?"><span class="count" id="c-question">0 / 70</span></div>
             <p class="err" role="alert"></p>
-            <div class="lp-draft"><button class="lp-draft-btn" id="draft" type="button">Only have a question? Write the rest for me</button><span class="lp-draft-msg" id="draft-msg" role="status"></span></div>
+            <div class="lp-draft"><button class="lp-draft-btn" id="draft" type="button">Write another version</button><span class="lp-draft-msg" id="draft-msg" role="status"></span></div>
+            <div class="q1-go"><button class="btn lp-go" id="write" type="button">Write my script</button>
+              <button class="lp-self" id="self" type="button">I'll write the whole script myself</button></div>
           </div>
           <div class="field" data-f="teaser">
             <label for="teaser"><b class="n">2</b><span>Teaser <span class="opt">(optional)</span></span></label>
