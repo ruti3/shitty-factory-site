@@ -82,6 +82,15 @@
 #how .hc p{grid-column:2;margin:2px 0 0!important;font-size:.92rem;line-height:1.35}
 }
 .lp-fine{margin:10px 0 0;text-align:center;font-size:.9rem;opacity:.75}
+
+.lp-draft{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px}
+@media (max-width:640px){.lp-draft{grid-column:1}}
+.lp-draft-btn{appearance:none;border:2px dashed var(--gold);background:transparent;color:inherit;font:inherit;font-weight:800;font-size:.88rem;padding:6px 12px;border-radius:999px;cursor:pointer}
+.lp-draft-btn:hover{background:rgba(244,196,81,.15)}
+.lp-draft-btn[disabled]{opacity:.6;cursor:wait}
+.lp-draft-msg{font-size:.85rem;font-weight:700;opacity:.85}
+.inp input.drafted{animation:lpdraft 1.2s ease-out}
+@keyframes lpdraft{0%{box-shadow:0 0 0 3px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
 </style>
 </head>
 <body class="mix bath">
@@ -127,6 +136,7 @@
             <label for="question"><b class="n">1</b><span>Question</span></label>
             <div class="inp"><input type="text" id="question" maxlength="120" placeholder="Have you ever wondered why your poop smells like shit?"><span class="count" id="c-question">0 / 70</span></div>
             <p class="err" role="alert"></p>
+            <div class="lp-draft"><button class="lp-draft-btn" id="draft" type="button">Only have a question? Write the rest for me</button><span class="lp-draft-msg" id="draft-msg" role="status"></span></div>
           </div>
           <div class="field" data-f="teaser">
             <label for="teaser"><b class="n">2</b><span>Teaser <span class="opt">(optional)</span></span></label>

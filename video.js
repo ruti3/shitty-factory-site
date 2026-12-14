@@ -49,14 +49,45 @@
     '<path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/>' +
     '<path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>';
 
+  // Preview wait (~85 s): a bar that keeps moving with a real %, plus the steps ticking off (ruthi 2026-12-14).
+  // The % is time-based from when they pressed Generate; it slows down near the end and never hits 100 early.
+  var PREVIEW_SECS = 90, t0Key = "sf_t0_" + token;
+  function startedAt() {
+    try { var t = +sessionStorage.getItem(t0Key); if (!t) { t = Date.now(); sessionStorage.setItem(t0Key, t); } return t; } catch (e) { return Date.now(); }
+  }
+  function previewPct() {
+    var x = (Date.now() - startedAt()) / 1000 / PREVIEW_SECS;
+    return Math.min(97, Math.round(x < 0.8 ? x * 100 : 80 + 17 * (1 - Math.exp(-(x - 0.8) * 3))));
+  }
+  var pctTimer = null;
+  function pctTick() {
+    var n = $("cr-pct"), b = $("cr-pbar");
+    if (!n && !b) { clearInterval(pctTimer); pctTimer = null; return; }
+    var v = previewPct(); if (n) n.textContent = v + "%"; if (b) b.style.width = v + "%";
+  }
+  function previewSteps(j) {
+    // 0 writing the plan (George records at the same time), 1 drawing, 2 animating
+    var at = j.animating ? 3 : (j.status === "storyboard_ready" ? 2 : 0);
+    var names = ["Writing your plan", "Recording George", "Drawing your scenes", "Animating the opening"];
+    return '<ul class="cr-psteps">' + names.map(function (n, i) {
+      var cls = at === 0 ? (i < 2 ? "on" : "") : i < at ? "done" : i === at ? "on" : "";
+      return '<li class="' + cls + '">' + (cls === "done" ? "✓" : cls === "on" ? "<i></i>" : "○") + " " + n + "</li>";
+    }).join("") + "</ul>";
+  }
+  function previewBarHtml(j) {
+    return '<div class="cr-pwait"><div class="cr-pwait-top"><span>' + esc((j.progress && j.progress.label) || "Starting") + '</span><b id="cr-pct">' + previewPct() + "%</b></div>" +
+      '<div class="cr-pwait-bar"><i id="cr-pbar" style="width:' + previewPct() + '%"></i></div>' + previewSteps(j) + "</div>";
+  }
+
   function placeholderHtml(title, p, kind) {
     p = p || {};
     var pct = typeof p.pct === "number" ? p.pct : null;
     if (kind !== quipKind) { quipKind = kind; quipI = 0; }
     return '<div class="cr-stage" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + "</b>" +
-      '<p class="cr-quip in" id="cr-quip">' + esc(QUIPS[kind][quipI]) + "...</p><span>" +
-      esc(p.label || "Starting") + (p.eta_s ? " · about " + secs(p.eta_s) : "") + "</span></div>" +
-      '<div class="cr-ph-bar' + (pct == null ? " indet" : "") + '"><i' + (pct != null ? ' style="width:' + Math.max(4, pct) + '%"' : "") + "></i></div></div></div>";
+      '<p class="cr-quip in" id="cr-quip">' + esc(QUIPS[kind][quipI]) + "...</p>" +
+      (kind === "preview" ? "</div></div></div>" :   // the preview has its own % bar and steps under the stage
+      "<span>" + esc(p.label || "Starting") + (p.eta_s ? " · about " + secs(p.eta_s) : "") + "</span></div>" +
+      '<div class="cr-ph-bar' + (pct == null ? " indet" : "") + '"><i' + (pct != null ? ' style="width:' + Math.max(4, pct) + '%"' : "") + "></i></div></div></div>");
   }
 
   function storyboardHtml(j, open) {
@@ -83,14 +114,18 @@
   function previewHtml(j) {
     var free = Math.max(0, j.sb_changes_left || 0);
     var first = ((j.storyboard && j.storyboard.cards) || [])[0];
-    var stage = j.preview
-      ? '<div class="cr-stage"><video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video></div>'
-      : '<div class="cr-stage">' + (first && first.sketch ? first.sketch : "") + "</div>";
     var anim = !!j.animating;
+    // ruthi 2026-12-14: it must be obvious this is a preview, and the sketch must never pass for the video
+    var tag = '<span class="cr-tag' + (j.preview && !anim ? "" : " sketch") + '">' + (j.preview && !anim ? "Preview · opening only" : "Rough sketch · not the video") + "</span>";
+    var stage = j.preview
+      ? '<div class="cr-stage cr-pv">' + tag + '<video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video>' +
+        '<div class="cr-pv-end" id="pv-end" hidden><b>That was the preview.</b><span>The full video plays your whole script, ends on your end card, and has no preview label.</span><button class="cr-link" id="pv-again" type="button">Watch again</button></div></div>'
+      : '<div class="cr-stage cr-pv">' + tag + (first && first.sketch ? first.sketch : "") + "</div>";
     if (anim) free = 0;   // edits wait until the real animation is in
-    return "<h1>Your shit is taking shape.</h1>" +
+    return "<h1>Your free preview</h1>" +
+      '<p class="cr-pv-sub">' + (anim ? "Rough sketch only, it is not what your video looks like. The real animated preview replaces it in about a minute." : "The first few seconds of your reel. Pay to get the whole thing.") + "</p>" +
       (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
-      (anim ? '<p class="cr-anim" role="status"><i></i>Quick sketch for now. The real animation replaces it in about a minute.</p>' : "") + stage +
+      (anim ? previewBarHtml(j) : "") + stage +
       '<div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button"' + (free ? "" : " disabled") + ">Edit script</button>" +
       '<button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Change visual</button></div>" +
       '<p class="cr-left">' + (anim ? "You can edit once the animation is in" : free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
@@ -131,7 +166,7 @@
   function render(j) {
     var h = "", st = j.status;
     if (st === "storyboarding" || (st === "storyboard_ready" && j.drawing)) {
-      h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your preview", j.progress || { label: "Writing the plan" }, "preview") +
+      h += "<h1>Your shit is taking shape.</h1>" + previewBarHtml(j) + placeholderHtml("Making your free preview", j.progress || { label: "Writing the plan" }, "preview") +
         (j.storyboard && j.storyboard.cards && j.storyboard.cards.length ? '<p class="cr-left" style="margin-top:14px">Your plan is ready. Read it while we animate.</p>' + storyboardHtml(j, true) : "");
     } else if (st === "storyboard_ready") {
       h += previewHtml(j);
@@ -149,6 +184,8 @@
     var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
     app.innerHTML = (step ? stepsHtml(step) : "") + h;
     if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 2800);
+    if ($("cr-pct") && !pctTimer) pctTimer = setInterval(pctTick, 500);
+    if (st === "storyboard_ready" && !j.drawing && !j.animating) { try { sessionStorage.removeItem(t0Key); } catch (e) {} }
     wire(j);
   }
 
@@ -170,6 +207,12 @@
   }
 
   function wire(j) {
+    var pv = $("pv-v"), pend = $("pv-end");
+    if (pv && pend) {
+      pv.onended = function () { pend.hidden = false; };
+      pv.onplay = function () { pend.hidden = true; };
+      $("pv-again").onclick = function () { pend.hidden = true; pv.currentTime = 0; pv.play().catch(function () {}); };
+    }
     var es = sheet("ed-sheet");
     if (es && $("pv-edit")) {
       $("pv-edit").onclick = function () { es.open(); $("ed-question").focus(); };

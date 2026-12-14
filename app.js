@@ -111,6 +111,54 @@
     });
   });
 
+  // Example questions type themselves into the empty question box (ruthi 2026-12-14).
+  // The other boxes show the matching lines, so people see what a whole script looks like.
+  var CYCLE = EXAMPLES.concat([
+    { question: "Why do men have nipples?", teaser: "", answer: "To check if anyone's home.", cta: "Tag someone who rings the bell." },
+    { question: "Why do trees grow so slowly?", teaser: "Scientists checked their schedule.", answer: "Because they're not on a deadline.", cta: "Send this to someone on a deadline." },
+    { question: "Why do birds fly, but chickens don't?", teaser: "", answer: "Chickens lack ambition.", cta: "Send this to a chicken." },
+    { question: "Why does it turn night?", teaser: "The answer is on the horizon.", answer: "Because the sun has a day job.", cta: "Comment sun and I'll send you nothing." }
+  ]);
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cyc = { i: 0, ch: 0, hold: 0, timer: null };
+  function cycleIdle() { var q = $("question"); return document.activeElement !== q && !Object.keys(LIMITS).some(function (k) { return $(k).value; }); }
+  function cycleTick() {
+    if (!cycleIdle()) { cyc.timer = setTimeout(cycleTick, 600); return; }
+    var ex = CYCLE[cyc.i], q = ex.question;
+    if (cyc.ch === 0) { ["teaser", "answer", "cta"].forEach(function (k) { $(k).placeholder = ex[k] || (k === "teaser" ? "(skip it if you like)" : ""); }); }
+    if (cyc.ch <= q.length) { $("question").placeholder = q.slice(0, cyc.ch) + (cyc.ch < q.length ? "|" : ""); cyc.ch++; cyc.timer = setTimeout(cycleTick, 45); return; }
+    if (cyc.hold < 1) { cyc.hold++; cyc.timer = setTimeout(cycleTick, 2600); return; }
+    cyc.i = (cyc.i + 1) % CYCLE.length; cyc.ch = 0; cyc.hold = 0; cyc.timer = setTimeout(cycleTick, 250);
+  }
+  if (!reduceMotion) cyc.timer = setTimeout(cycleTick, 1200);
+  // when they click into the box, show the full example (not half-typed) so it reads as a hint
+  $("question").addEventListener("focus", function () { var ex = CYCLE[cyc.i]; $("question").placeholder = ex.question; });
+
+  // "Write the rest for me": they type only the question, the AI drafts teaser, punchline and end card (ruthi 2026-12-14)
+  function draftRest(thenMsg) {
+    var q = plain($("question").value).trim(), btn = $("draft"), msg = $("draft-msg");
+    var api = (window.FACTORY && window.FACTORY.api) || "";
+    if (!q) { showErrors({ question: ["Type your question first."] }); return Promise.resolve(false); }
+    if (q.slice(-1) !== "?") { showErrors({ question: ["End the question with a question mark."] }); return Promise.resolve(false); }
+    if (!api) { msg.textContent = "Demo mode: the backend isn't connected."; return Promise.resolve(false); }
+    showErrors({});
+    btn.disabled = true; var was = btn.textContent; btn.textContent = "Writing your joke..."; msg.textContent = "";
+    return fetch(api + "/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        btn.disabled = false; btn.textContent = "Write another version";
+        if (d.errors) { showErrors(d.errors); btn.textContent = was; return false; }
+        ["teaser", "answer", "cta"].forEach(function (k) {
+          var el = $(k); el.value = d[k] || ""; el.classList.remove("drafted"); void el.offsetWidth; el.classList.add("drafted");
+        });
+        update(); beat = "answer"; paintLive();
+        msg.textContent = thenMsg || "Done. Change anything you like.";
+        return true;
+      })
+      .catch(function () { btn.disabled = false; btn.textContent = was; msg.textContent = "Couldn't reach the factory. Try again in a minute."; return false; });
+  }
+  if ($("draft")) $("draft").addEventListener("click", function () { draftRest(); });
+
   // "Edit my words" from the preview page: refill the form with their lines
   if (/[?&]edit=1/.test(location.search)) {
     try {
@@ -125,11 +173,16 @@
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var v = values(), email = $("email").value;
+    // only the question typed: write the rest first and let them look before generating
+    if (v.question.trim() && !v.answer.trim() && !v.cta.trim() && !v.teaser.trim() && $("draft")) {
+      draftRest("We wrote the rest for you. Change anything, then press Generate video.").then(function (ok) { if (ok) $("go").focus({ preventScroll: true }); });
+      return;
+    }
     var errs = localCheck(v, email);
     if (Object.keys(errs).length) { showErrors(errs); return; }
     if (estimate(v) > MAX_SECONDS) { showErrors({ _all: ["That is too long for 20 seconds. Shorten a line."] }); return; }
     showErrors({});
-    var btn = $("go"); btn.disabled = true; btn.textContent = "Starting...";
+    var btn = $("go"), t0 = Date.now(); btn.disabled = true; btn.textContent = "Starting...";
     var api = (window.FACTORY && window.FACTORY.api) || "";
     if (!api) { btn.disabled = false; btn.textContent = "Generate video"; $("err-all").textContent = "Demo mode: the backend isn't connected yet."; return; }
     try { localStorage.setItem("sf_email", email); } catch (e) {}
@@ -139,6 +192,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.errors) { showErrors(d.errors); btn.disabled = false; btn.textContent = "Generate video"; return; }
+        try { sessionStorage.setItem("sf_t0_" + d.token, String(t0)); } catch (e) {}
         location.href = "video.html?t=" + encodeURIComponent(d.token);
       })
       .catch(function () { btn.disabled = false; btn.textContent = "Generate video"; $("err-all").textContent = "Couldn't reach the factory. Try again in a minute."; });

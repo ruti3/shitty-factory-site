@@ -171,3 +171,26 @@ footer.cr-foot { background: var(--paper); color: var(--ink-soft); }
 .cr-anim i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 3px solid #E8D9A8; border-top-color: var(--coral); animation: cr-spin .8s linear infinite; }
 @keyframes cr-spin { to { transform: rotate(360deg); } }
 .cr-cta:disabled { opacity: .6; cursor: default; }
+
+/* Preview must read as a preview (ruthi 2026-12-14) */
+.cr-pv-sub { margin: -4px auto 14px; max-width: 34ch; text-align: center; font-weight: 700; opacity: .8; }
+.cr-tag { position: absolute; z-index: 3; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: .72rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; box-shadow: 0 2px 0 rgba(25,36,59,.25); pointer-events: none; }
+.cr-tag.sketch { background: #FBF3DA; border: 2px dashed var(--coral); }
+.cr-pv-end { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: rgba(25,36,59,.9); color: #F3EDDC; }
+.cr-pv-end[hidden] { display: none; }
+.cr-pv-end b { font-family: var(--font-display); font-size: 1.3rem; }
+.cr-pv-end span { font-size: .92rem; line-height: 1.4; }
+.cr-pv-end .cr-link { color: var(--gold); }
+
+/* preview wait: % bar + steps (ruthi 2026-12-14) */
+.cr-pwait { width: min(300px, 74vw); margin: 14px auto; }
+.cr-pwait-top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: .9rem; }
+.cr-pwait-top b { font-family: var(--font-display); font-size: 1.1rem; color: var(--coral); font-variant-numeric: tabular-nums; }
+.cr-pwait-bar { height: 10px; margin: 6px 0 12px; border-radius: 99px; background: #E6DCC2; overflow: hidden; }
+.cr-pwait-bar i { display: block; height: 100%; border-radius: 99px; background: var(--coral); transition: width .5s linear; }
+.cr-psteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; font-weight: 700; }
+.cr-psteps li { opacity: .45; display: flex; align-items: center; gap: 8px; }
+.cr-psteps li.done { opacity: .8; }
+.cr-psteps li.on { opacity: 1; }
+.cr-psteps li i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #E8D9A8; border-top-color: var(--coral); animation: cr-spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cr-psteps li i { animation: none; } .cr-pwait-bar i { transition: none; } }
