@@ -62,7 +62,7 @@
     var e = {};
     Object.keys(LIMITS).forEach(function (k) {
       var t = v[k].trim(), m = [];
-      if (!t && k !== "teaser") m.push("Required.");
+      if (!t && (k === "question" || k === "answer")) m.push("Required.");
       if (t.length > LIMITS[k]) m.push("Max " + LIMITS[k] + " characters.");
       if (/(https?|www\.)/i.test(t)) m.push("No links, please.");
       if (k === "question" && t && t.slice(-1) !== "?") m.push("End the question with a question mark.");
