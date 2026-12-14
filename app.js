@@ -65,7 +65,7 @@
       if (!t && (k === "question" || k === "answer")) m.push("Required.");
       if (t.length > LIMITS[k]) m.push("Max " + LIMITS[k] + " characters.");
       if (/(https?|www\.)/i.test(t)) m.push("No links, please.");
-      if (k === "question" && t && t.slice(-1) !== "?") m.push("End the question with a question mark.");
+
       if (m.length) e[k] = m;
     });
     if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email.trim())) e.email = ["That email doesn't look right."];
@@ -141,7 +141,7 @@
     var q = plain($("question").value).trim(), btn = step1 ? $("write") : $("draft"), msg = $("draft-msg");
     var api = (window.FACTORY && window.FACTORY.api) || "";
     if (!q) { showErrors({ question: ["Type your question first."] }); return Promise.resolve(false); }
-    if (q.slice(-1) !== "?") { showErrors({ question: ["End the question with a question mark."] }); return Promise.resolve(false); }
+    if (q.slice(-1) !== "?") { q = q.replace(/[.!,;:\s]+$/, "") + "?"; $("question").value = q; update(); }   // add the ? for them
     if (!api) { msg.textContent = "Demo mode: the backend isn't connected."; return Promise.resolve(false); }
     showErrors({});
     btn.disabled = true; var was = btn.textContent; btn.textContent = "Writing your video..."; msg.textContent = "";
@@ -178,6 +178,8 @@
 
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
+    var qv = $("question").value.trim();
+    if (qv && qv.slice(-1) !== "?") { $("question").value = qv.replace(/[.!,;:\s]+$/, "") + "?"; update(); }   // no error, just add the ?
     var v = values(), email = $("email").value;
     // step 1 (just the question): Enter writes the script first, they look at it before generating
     if (form.classList.contains("step1")) { draftRest(" "); return; }
