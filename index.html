@@ -17,7 +17,7 @@
 .lp-feat{display:grid;gap:8px;margin:4px 0 6px}
 .lp-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
 .lp-check{font-size:.92rem;min-height:36px;gap:8px}
-.lp-check input{width:16px;height:16px;accent-color:var(--teal)}
+.lp-check input{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:20px;height:20px;border:2px solid #19243B;border-radius:5px;background:#fff;display:grid;place-items:center;cursor:pointer}.lp-check input:checked{background:#E76F51;border-color:#E76F51}.lp-check input:checked::after{content:'';width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translate(0,-1px) rotate(45deg)}.lp-check input:focus-visible{outline:3px solid #F4C451;outline-offset:2px}
 .lp-go{width:100%;margin-top:6px}
 .wide .field .lp-help,.wide .field .err{grid-column:2}
 @media (max-width:640px){.wide .field .lp-help,.wide .field .err{grid-column:1}}
