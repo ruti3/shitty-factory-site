@@ -83,7 +83,7 @@
     p = p || {};
     var pct = typeof p.pct === "number" ? p.pct : null;
     if (kind !== quipKind) { quipKind = kind; quipI = 0; }
-    return '<div class="cr-stage" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + "</b>" +
+    return '<div class="cr-stage' + (kind === "preview" ? " cr-compact" : "") + '" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + "</b>" +
       '<p class="cr-quip in" id="cr-quip">' + esc(QUIPS[kind][quipI]) + "...</p>" +
       (kind === "preview" ? "</div></div></div>" :   // the preview has its own % bar and steps under the stage
       "<span>" + esc(p.label || "Starting") + (p.eta_s ? " · about " + secs(p.eta_s) : "") + "</span></div>" +
@@ -126,19 +126,18 @@
       '<p class="cr-pv-sub">' + (anim ? "Rough sketch only, it is not what your video looks like. The real animated preview replaces it in about a minute." : "The first few seconds of your reel. Pay to get the whole thing.") + "</p>" +
       (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
       (anim ? previewBarHtml(j) : "") + stage +
-      '<div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button"' + (free ? "" : " disabled") + ">Edit script</button>" +
-      '<button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Change visual</button></div>" +
+      '<div class="cr-actions"><button class="cr-sec" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">Edit video</button></div>" +
       '<p class="cr-left">' + (anim ? "You can edit once the animation is in" : free ? free + " free change" + (free === 1 ? "" : "s") + " left" : "No free changes left") + "</p>" +
-      storyboardHtml(j, !j.preview) +
       (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
         '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
-      '<div class="cr-buy"><button class="cr-cta" id="get" type="button"' + (anim ? " disabled" : "") + ">" + (anim ? "Finishing your preview..." : "Create full video · $" + (j.price || 3)) + "</button>" +
-      '<p class="cr-fine">One-time payment · ' + j.fixes_left + " revisions included</p><p class=\"err\" id=\"pay-err\" role=\"alert\"></p></div>" +
-      (free ? '<dialog class="cr-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in"><h2 id="chg-h">Change visual</h2>' +
-        '<label for="chg" class="cr-fine" style="text-align:left">Say what to change. We remake the preview.</label>' +
-        '<textarea id="chg" maxlength="300" placeholder="Make it a kitchen. Add a cat in scene 2."></textarea>' +
+      '<div class="cr-buy"><button class="cr-cta" id="get" type="button"' + (anim ? " disabled" : "") + ">" + (anim ? "Finishing your preview..." : "Generate full video · $" + (j.price || 3)) + "</button>" +
+      '<p class="err" id="pay-err" role="alert"></p></div>' +
+      // one box for every change, in their own words (ruthi 2026-12-14)
+      (free ? '<dialog class="cr-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in"><h2 id="chg-h">Edit video</h2>' +
+        '<label for="chg" class="cr-fine" style="text-align:left">Tell us what to change: the words, the picture, anything. We remake the preview.</label>' +
+        '<textarea id="chg" maxlength="400" placeholder="Make the punchline: It\'s wet because it\'s water. And put him in a kitchen."></textarea>' +
         '<p class="err" id="chg-err" role="alert"></p><button class="cr-cta" id="chg-go" type="button">Remake preview</button>' +
-        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' + editSheetHtml(j, free) : "");
+        '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="chg-x" type="button">Cancel</button></div></dialog>' : "");
   }
 
   function doneHtml(j) {
@@ -166,8 +165,7 @@
   function render(j) {
     var h = "", st = j.status;
     if (st === "storyboarding" || (st === "storyboard_ready" && j.drawing)) {
-      h += "<h1>Your shit is taking shape.</h1>" + previewBarHtml(j) + placeholderHtml("Making your free preview", j.progress || { label: "Writing the plan" }, "preview") +
-        (j.storyboard && j.storyboard.cards && j.storyboard.cards.length ? '<p class="cr-left" style="margin-top:14px">Your plan is ready. Read it while we animate.</p>' + storyboardHtml(j, true) : "");
+      h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your free preview", j.progress || { label: "Writing the plan" }, "preview") + previewBarHtml(j);
     } else if (st === "storyboard_ready") {
       h += previewHtml(j);
     } else if (st === "rendering") {
@@ -181,6 +179,7 @@
     } else {
       h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     }
+    try { if (j.script) sessionStorage.setItem("sf_edit", JSON.stringify(j.script)); } catch (e) {}
     var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
     app.innerHTML = (step ? stepsHtml(step) : "") + h;
     if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 2800);

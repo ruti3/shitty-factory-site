@@ -7,13 +7,24 @@
 <title>Your video - Shitty Factory</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;700;800&family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="factory.css">
 </head>
-<body class="vp-body">
-<header class="cr-top"><div class="cr-wrap cr-nav"><a class="cr-brand" href="./">Shitty <span>Factory</span></a></div></header>
-<main class="vp" id="app" aria-live="polite"><p class="sub">Loading your video...</p></main>
+<body class="mix bath vp-body vp-page">
+<div class="stage">
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="./" aria-label="Shitty Factory">Shitty<svg class="bmark" viewBox="8 0 112 104" aria-hidden="true"><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B" stroke="#26324A" stroke-width="6" stroke-linejoin="round"/><path d="M32 70c4-14 20-14 26-8" stroke="#A56A3E" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/><path d="M35 65h22M65 65h22" stroke="#26324A" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><path d="M52 91q8 4 16 0" stroke="#26324A" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg><span>Factory</span></a>
+      <span class="navr"><a class="link vp-back" href="./?edit=1#make" id="back">&larr; Back</a></span>
+    </nav>
+  </div>
+</div>
+<section class="maker vp-maker">
+  <div class="wrap">
+    <main class="form studio wide vp-card" id="app" aria-live="polite"><p class="sub">Loading your video...</p></main>
+  </div>
+</section>
 <script src="config.js"></script>
 <script src="video.js"></script>
 </body>

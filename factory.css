@@ -194,3 +194,24 @@ footer.cr-foot { background: var(--paper); color: var(--ink-soft); }
 .cr-psteps li.on { opacity: 1; }
 .cr-psteps li i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #E8D9A8; border-top-color: var(--coral); animation: cr-spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cr-psteps li i { animation: none; } .cr-pwait-bar i { transition: none; } }
+
+/* video page wears the landing page's look (ruthi 2026-12-14): teal wall, cream card with the dark border */
+.vp-page .stage { padding-bottom: 0; }
+.vp-page .vp-maker { padding: 26px 0 72px; min-height: calc(100vh - 80px); }
+.vp-page .vp-card { max-width: 620px; padding: 26px 24px 22px; }
+.vp-page .vp-card h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.1rem); line-height: 1.08; margin: 0 0 12px; color: var(--ink); }
+.vp-page .vp-back { font-weight: 800; }
+.vp-page .cr-buy { position: static; margin: 18px 0 0; padding: 0; background: none; }
+.vp-page .cr-steps { margin-bottom: 14px; }
+/* loading: a short card, not a phone-sized block */
+.cr-stage.cr-compact { aspect-ratio: auto; width: 100%; height: auto; box-shadow: none; border-radius: 18px; }
+.cr-stage.cr-compact .cr-ph { position: relative; inset: auto; padding: 14px 0 10px; }
+.cr-stage.cr-compact .cr-poop { width: 70px; height: 82px; }
+.cr-stage.cr-compact .cr-ph-in { padding: 8px 16px; gap: 2px; }
+.cr-stage.cr-compact .cr-ph-in b { font-size: 1.05rem; margin: 0; }
+.cr-stage.cr-compact .cr-quip { min-height: 2.6em; font-size: .95rem; max-width: 320px; margin: 4px 0 0; }
+.vp-page .cr-pwait { width: 100%; }
+.vp-page .cr-stage:not(.cr-compact) { width: min(270px, 60vw); }
+.vp-page .cr-pv-sub { text-align: left; margin: 0 0 14px; max-width: none; }
+.vp-page .cr-actions { margin-top: 12px; }
+.vp-page .navr, .vp-page .navr .vp-back { display: inline-flex !important; }
