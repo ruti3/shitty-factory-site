@@ -144,7 +144,7 @@
     if (q.slice(-1) !== "?") { showErrors({ question: ["End the question with a question mark."] }); return Promise.resolve(false); }
     if (!api) { msg.textContent = "Demo mode: the backend isn't connected."; return Promise.resolve(false); }
     showErrors({});
-    btn.disabled = true; var was = btn.textContent; btn.textContent = "Writing your joke..."; msg.textContent = "";
+    btn.disabled = true; var was = btn.textContent; btn.textContent = "Writing your video..."; msg.textContent = "";
     return fetch(api + "/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
