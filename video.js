@@ -164,7 +164,8 @@
 
   function render(j) {
     var h = "", st = j.status;
-    if (st === "storyboarding" || (st === "storyboard_ready" && j.drawing)) {
+    // no sketch on screen (ruthi 2026-12-14): keep the loading card until the real animated preview is in
+    if (st === "storyboarding" || (st === "storyboard_ready" && (j.drawing || j.animating || !j.preview))) {
       h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your free preview", j.progress || { label: "Writing the plan" }, "preview") + previewBarHtml(j);
     } else if (st === "storyboard_ready") {
       h += previewHtml(j);
