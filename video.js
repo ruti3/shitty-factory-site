@@ -27,9 +27,12 @@
   // a video-shaped placeholder while the preview or the full video is being made
   // waiting lines, swapped every few seconds so nobody stares at a bar
   var QUIPS = {
-    preview: ["Teaching George to say your question with a straight face", "Plunging the creative pipes", "Consulting three scientists. Two said no",
-      "Drawing the man. He's not thrilled", "Locating the punchline. It was in the toilet", "Asking the poop for comment",
-      "Ironing the subtitles", "Making it look like we tried", "Peer review: the poop approved"],
+    // two captions per behind-the-scenes scene, in scene order (see BTS)
+    preview: ["George is warming up his voice", "Mi mi mi. Very serious. Very British",
+      "The poop is in makeup", "Powdering the star of the show",
+      "Lights. Camera", "Take 47. George forgot his line",
+      "And... action", "The actor is giving it everything",
+      "Peer review: the poop approved", "Ironing the subtitles"],
     render: ["Animating every single eyebrow raise", "George is doing take 47", "Adding the science sparkle", "Flushing out the bad frames",
       "Zooming in on the important stuff", "Polishing the poop", "Rendering at full stupidity", "Rolling the grain. Artisanal grain",
       "Packing your MP4 in a little box", "Almost there. Don't flush yet"]
@@ -39,6 +42,7 @@
     var el = document.getElementById("cr-quip"); if (!el) { clearInterval(quipTimer); quipTimer = null; return; }
     var list = QUIPS[quipKind]; quipI = (quipI + 1) % list.length;
     el.classList.remove("in"); void el.offsetWidth; el.textContent = list[quipI] + "..."; el.classList.add("in");
+    var bts = document.getElementById("bts"); if (bts) bts.setAttribute("data-s", Math.floor(quipI / 2) % 5);
   }
   var POOP = '<svg class="cr-poop" viewBox="0 -30 120 140" aria-hidden="true"><g class="cr-stink"><path d="M34 -4c-6-8 6-12 0-20"/><path d="M60 -10c-6-8 6-12 0-20"/><path d="M86 -4c-6-8 6-12 0-20"/></g>' +
     '<g class="cr-body"><ellipse cx="60" cy="104" rx="42" ry="5" fill="#000" opacity=".25"/><path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B"/>' +
@@ -46,6 +50,71 @@
     '<circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle class="cr-eye" cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle class="cr-eye" cx="78" cy="75" r="4.2" fill="#2B1B12"/>' +
     '<path d="M35 66h22M65 66h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".7"/>' +
     '<path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>';
+
+  // Behind the scenes (ruthi 2026-12-15): a little square "making of" that plays while the preview is made,
+  // so the ~90 s wait is something to watch. Five scenes, two captions each (QUIPS.preview, in order).
+  function btsPoop(x, y, s, extra) {
+    return '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><g class="bts-bob"><ellipse cx="60" cy="104" rx="42" ry="5" fill="#000" opacity=".2"/>' +
+      '<path d="M60 6c8 6 4 14-2 18 14 2 22 10 22 18 14 3 24 12 24 24 0 18-18 30-44 30S16 84 16 66c0-12 10-21 24-24 0-8 8-16 22-18-8-4-8-12-2-18z" fill="#7C4B2B" stroke="#19243B" stroke-width="2.5"/>' +
+      '<circle cx="46" cy="72" r="9" fill="#fff"/><circle cx="76" cy="72" r="9" fill="#fff"/><circle cx="48" cy="75" r="4.2" fill="#2B1B12"/><circle cx="78" cy="75" r="4.2" fill="#2B1B12"/>' +
+      '<path d="M35 64h22M65 64h22" stroke="#4F2E19" stroke-width="4" stroke-linecap="round"/><ellipse cx="34" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/><ellipse cx="88" cy="86" rx="6" ry="3.5" fill="#E08068" opacity=".8"/>' +
+      '<path d="M52 90q8 4 16 0" stroke="#4F2E19" stroke-width="3" fill="none" stroke-linecap="round"/>' + (extra || "") + "</g></g>";
+  }
+  var BTS_ROOM = '<rect width="240" height="240" fill="#73A5A0"/><rect y="176" width="240" height="64" fill="#E76F51"/><rect y="172" width="240" height="6" fill="#19243B"/>';
+  var BTS = '<div class="bts" id="bts" data-s="0" aria-hidden="true"><svg viewBox="0 0 240 240">' +
+    // 0: George warms up at the microphone
+    '<g class="bts-s bts-s0">' + BTS_ROOM +
+      '<text class="bts-note bts-n1" x="52" y="96">♪</text><text class="bts-note bts-n2" x="34" y="70">♫</text><text class="bts-note bts-n3" x="70" y="56">♪</text>' +
+      '<path d="M76 240v-44c0-24 20-38 46-38s46 14 46 38v44z" fill="#19243B"/><path d="M110 160l12 10 12-10-12-4z" fill="#F4C451" stroke="#19243B" stroke-width="2"/>' +
+      '<g class="bts-sway"><circle cx="122" cy="116" r="36" fill="#F3C9A5" stroke="#19243B" stroke-width="3"/>' +
+      '<path d="M88 106c2-30 66-30 68 0-14-12-54-12-68 0z" fill="#8A8F98" stroke="#19243B" stroke-width="2.5"/>' +
+      '<path d="M84 114c0-50 76-50 76 0" fill="none" stroke="#19243B" stroke-width="6" stroke-linecap="round"/><rect x="76" y="104" width="14" height="26" rx="6" fill="#E76F51" stroke="#19243B" stroke-width="2.5"/><rect x="154" y="104" width="14" height="26" rx="6" fill="#E76F51" stroke="#19243B" stroke-width="2.5"/>' +
+      '<path d="M104 112q6-5 12 0M128 112q6-5 12 0" stroke="#19243B" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M104 128q9-8 18 0 9-8 18 0-9 6-18 1-9 5-18-1z" fill="#8A8F98" stroke="#19243B" stroke-width="2"/>' +
+      '<ellipse class="bts-mouth" cx="122" cy="139" rx="7" ry="6" fill="#5A1F1F" stroke="#19243B" stroke-width="2"/></g>' +
+      '<path d="M206 240V168l-26-22" fill="none" stroke="#19243B" stroke-width="5" stroke-linecap="round"/><rect x="160" y="126" width="22" height="34" rx="11" transform="rotate(-50 171 143)" fill="#4A5568" stroke="#19243B" stroke-width="3"/>' +
+    "</g>" +
+    // 1: the poop in the makeup chair
+    '<g class="bts-s bts-s1">' + BTS_ROOM +
+      '<rect x="48" y="22" width="144" height="122" rx="12" fill="#F3EDDC" stroke="#19243B" stroke-width="3"/><rect x="60" y="34" width="120" height="98" rx="6" fill="#CFE6E2" stroke="#19243B" stroke-width="2"/>' +
+      [54, 84, 114, 144, 174].map(function (x, i) { return '<circle class="bts-bulb" style="animation-delay:' + (i * 0.15) + 's" cx="' + (x + 6) + '" cy="22" r="6" fill="#F4C451" stroke="#19243B" stroke-width="2"/>'; }).join("") +
+      '<rect x="78" y="196" width="84" height="12" rx="4" fill="#19243B"/><rect x="114" y="206" width="12" height="34" fill="#19243B"/>' +
+      btsPoop(60, 92, 1) +
+      '<g class="bts-brush"><rect x="182" y="150" width="9" height="50" rx="4" transform="rotate(38 186 175)" fill="#F4C451" stroke="#19243B" stroke-width="2.5"/><ellipse cx="166" cy="150" rx="12" ry="9" transform="rotate(38 166 150)" fill="#F7B5C8" stroke="#19243B" stroke-width="2.5"/></g>' +
+      '<g class="bts-puff"><circle cx="150" cy="156" r="5" fill="#fff"/><circle cx="160" cy="166" r="4" fill="#fff"/><circle cx="146" cy="170" r="3" fill="#fff"/></g>' +
+    "</g>" +
+    // 2: camera and clapperboard
+    '<g class="bts-s bts-s2">' + BTS_ROOM +
+      '<path d="M66 150L40 236M66 150l26 86M66 150v86" stroke="#19243B" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle class="bts-reel" cx="46" cy="88" r="17" fill="#4A5568" stroke="#19243B" stroke-width="3" stroke-dasharray="9 6"/><circle class="bts-reel" cx="86" cy="88" r="17" fill="#4A5568" stroke="#19243B" stroke-width="3" stroke-dasharray="9 6"/>' +
+      '<rect x="26" y="102" width="82" height="50" rx="8" fill="#19243B"/><path d="M108 116l26-10v42l-26-10z" fill="#4A5568" stroke="#19243B" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle class="bts-rec" cx="42" cy="118" r="6" fill="#FF4D4D"/><text x="54" y="123" font-size="13" font-weight="800" fill="#F3EDDC" font-family="Nunito,sans-serif">REC</text>' +
+      '<g class="bts-board"><rect x="140" y="112" width="88" height="62" rx="5" fill="#19243B"/><text x="184" y="140" text-anchor="middle" font-size="13" font-weight="800" fill="#F3EDDC" font-family="Nunito,sans-serif">TAKE</text><text x="184" y="164" text-anchor="middle" font-size="22" font-weight="800" fill="#F4C451" font-family="Nunito,sans-serif">47</text>' +
+      '<g class="bts-clap"><rect x="140" y="94" width="88" height="16" rx="3" fill="#F3EDDC" stroke="#19243B" stroke-width="3"/><path d="M152 94l10 16M174 94l10 16M196 94l10 16M218 94l8 13" stroke="#19243B" stroke-width="6"/></g></g>' +
+      '<path class="bts-snap" d="M132 84l-8-10M140 76l-2-13M150 80l6-11" stroke="#F4C451" stroke-width="4" stroke-linecap="round"/>' +
+    "</g>" +
+    // 3: action! the actor gives it everything
+    '<g class="bts-s bts-s3">' + BTS_ROOM +
+      '<rect x="150" y="84" width="50" height="76" rx="8" fill="#F3EDDC" stroke="#19243B" stroke-width="3"/><rect x="160" y="98" width="12" height="6" rx="3" fill="#8A8F98"/>' +
+      '<path d="M92 160h104c0 30-18 44-36 44h-34c-18 0-34-14-34-44z" fill="#F3EDDC" stroke="#19243B" stroke-width="3"/><rect x="128" y="202" width="36" height="38" fill="#F3EDDC" stroke="#19243B" stroke-width="3"/><rect x="84" y="154" width="116" height="12" rx="6" fill="#fff" stroke="#19243B" stroke-width="3"/>' +
+      '<g class="bts-strain"><path d="M104 158v-40c0-18 12-26 26-26s26 8 26 26v40z" fill="#F4C451" stroke="#19243B" stroke-width="3"/>' +
+      '<circle cx="130" cy="64" r="28" fill="#F3C9A5" stroke="#19243B" stroke-width="3"/><circle class="bts-red" cx="130" cy="64" r="28" fill="#E5484D"/>' +
+      '<path d="M104 54c4-26 48-26 52 0-12-8-40-8-52 0z" fill="#4F2E19" stroke="#19243B" stroke-width="2.5"/>' +
+      '<path d="M114 62l10 5M146 62l-10 5" stroke="#19243B" stroke-width="3.5" stroke-linecap="round"/><path d="M120 80q10-7 20 0" stroke="#19243B" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path class="bts-sweat" d="M162 50q5 8 0 12-5-4 0-12z" fill="#CFE8FF" stroke="#19243B" stroke-width="2"/></g>' +
+      '<path d="M100 150c-6 22-4 44 2 66h22l-4-30" fill="#3B5B8C" stroke="#19243B" stroke-width="3" stroke-linejoin="round"/><path d="M96 216h30v10H92z" fill="#19243B"/>' +
+      '<g class="bts-plop"><path d="M38 150l10 8 6-13 6 13 11-8-4 13 13 3-12 6 6 12-13-4-3 13-6-12-11 7 4-13-13-3 12-6z" fill="#F4C451" stroke="#19243B" stroke-width="2.5" stroke-linejoin="round"/><text x="54" y="174" text-anchor="middle" font-size="11" font-weight="800" fill="#19243B" font-family="Nunito,sans-serif">PLOP</text></g>' +
+    "</g>" +
+    // 4: peer review, the poop approves
+    '<g class="bts-s bts-s4">' + BTS_ROOM +
+      btsPoop(18, 64, 1, '<circle cx="46" cy="72" r="13" fill="none" stroke="#19243B" stroke-width="3.5"/><circle cx="76" cy="72" r="13" fill="none" stroke="#19243B" stroke-width="3.5"/><path d="M59 72h4M33 70l-10-5M89 70l10-5" stroke="#19243B" stroke-width="3.5" stroke-linecap="round"/>') +
+      '<rect y="168" width="240" height="72" fill="#B8552F"/><rect y="164" width="240" height="8" fill="#19243B"/>' +
+      '<rect x="136" y="178" width="84" height="50" rx="3" transform="rotate(-6 178 203)" fill="#F3EDDC" stroke="#19243B" stroke-width="2.5"/>' +
+      '<text class="bts-ok" x="178" y="209" text-anchor="middle" transform="rotate(-12 178 203)" font-size="15" font-weight="800" fill="#E5484D" font-family="Nunito,sans-serif">APPROVED</text>' +
+      '<g class="bts-stamp"><rect x="168" y="96" width="20" height="44" rx="8" fill="#19243B"/><rect x="154" y="138" width="48" height="16" rx="4" fill="#E5484D" stroke="#19243B" stroke-width="3"/></g>' +
+    "</g>" +
+    '<rect x="1.5" y="1.5" width="237" height="237" rx="16" fill="none" stroke="#19243B" stroke-width="3"/></svg>' +
+    '<span class="bts-tag">Behind the scenes</span></div>';
 
   // Preview wait (~85 s): a bar that keeps moving with a real %, plus the steps ticking off (ruthi 2026-12-14).
   // The % is time-based from when they pressed Generate; it slows down near the end and never hits 100 early.
@@ -96,7 +165,7 @@
     p = p || {};
     var pct = typeof p.pct === "number" ? p.pct : null;
     if (kind !== quipKind) { quipKind = kind; quipI = 0; }
-    return '<div class="cr-stage' + (kind === "preview" ? " cr-compact" : "") + '" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + "</b>" +
+    return '<div class="cr-stage' + (kind === "preview" ? " cr-compact" : "") + '" role="status" aria-live="polite"><div class="cr-ph"><div class="cr-ph-in">' + (kind === "preview" ? BTS.replace('data-s="0"', 'data-s="' + (Math.floor(quipI / 2) % 5) + '"') : POOP) + "<b>" + esc(title) + "</b>" +
       '<p class="cr-quip in" id="cr-quip">' + esc(QUIPS[kind][quipI]) + "...</p>" +
       (kind === "preview" ? "</div></div></div>" :   // the preview has its own % bar and steps under the stage
       "<span>" + esc(p.label || "Starting") + (p.eta_s ? " · about " + secs(p.eta_s) : "") + "</span></div>" +
@@ -177,7 +246,7 @@
     }
     var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
     app.innerHTML = (step ? stepsHtml(step) : "") + h;
-    if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 2800);
+    if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 3200);
     if ($("cr-pct") && !pctTimer) pctTimer = setInterval(pctTick, 500);
     if (st === "storyboard_ready" && !j.drawing && !j.animating) { try { sessionStorage.removeItem(t0Key); } catch (e) {} }
     var back = $("back"); if (back) back.hidden = !!(j.paid || st === "rendering" || st === "done");

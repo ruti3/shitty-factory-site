@@ -127,6 +127,17 @@
   }
   if ($("write")) $("write").addEventListener("click", function () { draftRest(" "); });
 
+  // Wake the backend while they read and type, so "Make my video" doesn't wait ~8 s for a cold start.
+  var lastWarm = 0;
+  function warm() {
+    var a = (window.FACTORY && window.FACTORY.api) || "";
+    if (!a || Date.now() - lastWarm < 40000) return;
+    lastWarm = Date.now();
+    try { fetch(a + "/api/health").catch(function () {}); } catch (e) {}
+  }
+  warm();
+  if ($("question")) { $("question").addEventListener("focus", warm); $("question").addEventListener("input", warm); }
+
   // "Edit my words" from the preview page: refill the form with their lines
   if (/[?&]edit=1/.test(location.search)) {
     try {
