@@ -12,7 +12,7 @@
   }
   var $ = function (id) { return document.getElementById(id); };
   // owner-only paywall skip: open the page once with &owner to save your admin password on this browser
-  var OWNER_Q = /[?&]owner\b/.test(location.search);
+  var OWNER_Q = /[?&]owner\b/.test(location.search) || !!(window.FACTORY && window.FACTORY.owner);   // local test copy sets owner
   function ownerKey() { try { return localStorage.getItem("sf_ak") || ""; } catch (e) { return ""; } }
   function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
 
