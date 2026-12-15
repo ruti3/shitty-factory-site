@@ -2,11 +2,6 @@
 (function () {
   var LIMITS = { question: 70, teaser: 70, answer: 70, cta: 70 };
   var MAX_SECONDS = 20, WPS = 2.7, LEAD = 0.4, PAUSE = { question: 1.15, teaser: 0.9, answer: 0.9 }, CTA_EXTRA = 1.1;
-  var EXAMPLES = [
-    { still: "poop", question: "Have you ever wondered why your poop smells like shit?", teaser: "The answer may surprise you.", answer: "Poop. It's shit.", cta: "Tag someone who needs this." },
-    { still: "phone", question: "Why does your phone always die at one percent?", teaser: "Scientists finally know.", answer: "You were on it.", cta: "Tag someone at one percent." },
-    { still: "coffee", question: "Why is your coffee always cold?", teaser: "There is a reason.", answer: "You forgot it.", cta: "Send this to someone with cold coffee." }
-  ];
 
 
   var $ = function (id) { return document.getElementById(id); };
@@ -80,45 +75,16 @@
   update();
 
 
-  // live preview: the centre phone shows the focused line as a subtitle, like the real reel
-  var BEATS = { question: "Question", teaser: "Teaser", answer: "Answer", cta: "Call to action" };
-  var beat = "question", live = $("live"), liveSub = $("live-sub"), liveImg = $("live-img");
-  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function paintLive() {
-    if (!live) return;
-    var el = $(beat), typed = el.value.trim(), text = typed || el.placeholder;
-    live.className = "phone live beat-" + beat + (typed ? "" : " ghost");
-    $("live-beat").textContent = BEATS[beat];
-    var w = esc(text).split(" "), last = w.pop();
-    liveSub.innerHTML = (w.length ? w.join(" ") + " " : "") + "<b>" + last + "</b>";
-    document.querySelectorAll(".bt").forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-b") === beat); });
-  }
-  Object.keys(BEATS).forEach(function (k) {
-    $(k).addEventListener("focus", function () { beat = k; paintLive(); });
-    $(k).addEventListener("input", function () { beat = k; paintLive(); });
-  });
-  paintLive();
-  document.querySelectorAll(".bt").forEach(function (t) { t.addEventListener("click", function () { $(t.getAttribute("data-b")).focus(); }); });
-
-  document.querySelectorAll(".chip").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      var ex = EXAMPLES[+chip.getAttribute("data-ex")];
-      Object.keys(LIMITS).forEach(function (k) { $(k).value = ex[k]; });
-      if (liveImg) liveImg.src = "assets/still-" + ex.still + ".jpg";
-      document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
-      beat = "question"; update(); paintLive(); toScript();
-      $("go").focus({ preventScroll: true });
-    });
-  });
-
   // Example questions type themselves into the empty question box (ruthi 2026-12-14).
   // The other boxes show the matching lines, so people see what a whole script looks like.
-  var CYCLE = EXAMPLES.concat([
-    { question: "Why do men have nipples?", teaser: "", answer: "To check if anyone's home.", cta: "Tag someone who rings the bell." },
-    { question: "Why do trees grow so slowly?", teaser: "Scientists checked their schedule.", answer: "Because they're not on a deadline.", cta: "Send this to someone on a deadline." },
-    { question: "Why do birds fly, but chickens don't?", teaser: "", answer: "Chickens lack ambition.", cta: "Send this to a chicken." },
-    { question: "Why does it turn night?", teaser: "The answer is on the horizon.", answer: "Because the sun has a day job.", cta: "Comment sun and I'll send you nothing." }
-  ]);
+  // keep every question at 26 characters or less: a 430px phone cuts the placeholder off after about 25
+  var CYCLE = [
+    { question: "Why do farts smell?", teaser: "The answer may surprise you.", answer: "Poop. It's shit.", cta: "Tag someone who needs this." },
+    { question: "Why is water wet?", teaser: "There is a reason.", answer: "It's trying its best.", cta: "Send this to someone damp." },
+    { question: "Why do cats hate baths?", teaser: "", answer: "They read the reviews.", cta: "Tag a cat." },
+    { question: "Why do onions make us cry?", teaser: "Scientists finally know.", answer: "They started it.", cta: "Tag someone chopping onions." },
+    { question: "Why is the sky blue?", teaser: "", answer: "It won't say.", cta: "Send this to the sky." }
+  ];
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cyc = { i: 0, ch: 0, hold: 0, timer: null };
   function cycleIdle() { var q = $("question"); return document.activeElement !== q && !Object.keys(LIMITS).some(function (k) { return $(k).value; }); }
@@ -137,8 +103,7 @@
   // "Write the rest for me": they type only the question, the AI drafts teaser, punchline and end card (ruthi 2026-12-14)
   function toScript() { form.classList.remove("step1"); }
   function draftRest(thenMsg) {
-    var step1 = form.classList.contains("step1");
-    var q = plain($("question").value).trim(), btn = step1 ? $("write") : $("draft"), msg = $("draft-msg");
+    var q = plain($("question").value).trim(), btn = $("write"), msg = $("draft-msg");
     var api = (window.FACTORY && window.FACTORY.api) || "";
     if (!q) { showErrors({ question: ["Type your question first."] }); return Promise.resolve(false); }
     if (q.slice(-1) !== "?") { q = q.replace(/[.!,;:\s]+$/, "") + "?"; $("question").value = q; update(); }   // add the ? for them
@@ -154,15 +119,13 @@
         ["teaser", "answer", "cta"].forEach(function (k) {
           var el = $(k); el.value = d[k] || ""; el.classList.remove("drafted"); void el.offsetWidth; el.classList.add("drafted");
         });
-        update(); beat = "answer"; paintLive();
+        update();
         msg.textContent = thenMsg || "Done. Change anything you like.";
         return true;
       })
       .catch(function () { btn.disabled = false; btn.textContent = was; msg.textContent = "Couldn't reach the factory. Try again in a minute."; return false; });
   }
-  if ($("draft")) $("draft").addEventListener("click", function () { draftRest(); });
   if ($("write")) $("write").addEventListener("click", function () { draftRest(" "); });
-  if ($("self")) $("self").addEventListener("click", function () { toScript(); $(plain($("question").value).trim() ? "teaser" : "question").focus(); });
 
   // "Edit my words" from the preview page: refill the form with their lines
   if (/[?&]edit=1/.test(location.search)) {
@@ -220,28 +183,8 @@
   if ($("up")) $("up").addEventListener("click", toForm);
   if ($("feat")) $("feat").addEventListener("change", function () { $("feat-handle").hidden = !$("feat").checked; if ($("feat").checked) $("handle").focus(); });
 
-  // "See an example": the real reel in a bottom sheet
-  var exs = $("ex-sheet"), exv = $("ex-v");
-  if (exs && $("ex-open")) {
-    $("ex-open").addEventListener("click", function () { if (exs.showModal) exs.showModal(); else exs.setAttribute("open", ""); exv.play().catch(function () {}); });
-    var shut = function () { exv.pause(); if (exs.close) exs.close(); else exs.removeAttribute("open"); };
-    $("ex-close").addEventListener("click", shut);
-    exs.addEventListener("click", function (e) { if (e.target === exs) shut(); });
-  }
   if ($("start")) $("start").addEventListener("click", toForm);
   if ($("pricego")) $("pricego").addEventListener("click", toForm);
   if ($("navgo")) $("navgo").addEventListener("click", toForm);
 
-  // phone: a sticky "Create video" bar while the form and the closing panel are off screen
-  var dock = $("dock");
-  if (dock && "IntersectionObserver" in window) {
-    $("dock-go").addEventListener("click", toForm);
-    var seen = new Map();
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
-      var anyVisible = false; seen.forEach(function (v) { if (v) anyVisible = true; });
-      dock.hidden = anyVisible;
-    }, { threshold: 0.05 });
-    [form, document.querySelector(".fc-panel"), document.querySelector("footer")].forEach(function (el) { if (el) io.observe(el); });
-  }
 })();

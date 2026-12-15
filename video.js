@@ -16,10 +16,8 @@
   function ownerKey() { try { return localStorage.getItem("sf_ak") || ""; } catch (e) { return ""; } }
   function secs(n) { n = Math.max(0, Math.round(n || 0)); return n >= 60 ? Math.ceil(n / 60) + " min" : n + " s"; }
 
-  var BEAT_LINE = { question: "question", tease: "teaser", answer: "answer", punch: "answer", black_cta: "cta" };
-
   function stepsHtml(cur) {
-    var names = ["Write", "Preview", "Get video"];
+    var names = ["Ask", "Preview", "Get video"];
     return '<ol class="cr-steps" aria-label="Steps">' + names.map(function (n, i) {
       var k = i + 1, done = k < cur;
       return '<li class="' + (done ? "done" : k === cur ? "on" : "") + '"' + (k === cur ? ' aria-current="step"' : "") + ">" + (done ? "✓ " : "") + n + "</li>";
@@ -82,6 +80,17 @@
   var PENCIL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="#F4C451" stroke="#19243B" stroke-width="2" stroke-linejoin="round"/><path d="M13 7l4 4" stroke="#19243B" stroke-width="2"/></svg>';
   // quick starts for the edit box: tap one and it begins the sentence for them
   var EDIT_CHIPS = [["New words", "Change the words to: "], ["Funnier punchline", "Make the punchline funnier. "], ["Different place", "Put him in a "], ["Add something", "Add a "], ["Slower voice", "George should say it slower. "]];
+  var FIX_CHIPS = [["Slower voice", "George should say it slower. "], ["Longer pause before the punchline", "Add a longer pause before the punchline. "], ["Change the drawing of ...", "Change the drawing of "], ["Change the words to ...", "Change the words to: "]];
+  function chipsHtml(list) {
+    return '<div class="vp-chips" role="group" aria-label="Ideas">' + list.map(function (c, i) { return '<button type="button" class="vp-chip" data-chip="' + i + '">' + esc(c[0]) + "</button>"; }).join("") + "</div>";
+  }
+  // compact card (same look as the loading card) for the "can't make it" states
+  function cardHtml(title, text) {
+    return '<div class="cr-stage cr-compact" role="status"><div class="cr-ph"><div class="cr-ph-in">' + POOP + "<b>" + esc(title) + '</b><p class="cr-quip">' + esc(text) + "</p></div></div></div>";
+  }
+  var STUCK_MS = 5 * 60 * 1000;
+  function isLoading(j) { return j.status === "storyboarding" || (j.status === "storyboard_ready" && (j.drawing || j.animating || !j.preview)); }
+  function isStuck(j) { return isLoading(j) && !j.preview_failed && Date.now() - startedAt() > STUCK_MS; }
 
   function placeholderHtml(title, p, kind) {
     p = p || {};
@@ -94,54 +103,28 @@
       '<div class="cr-ph-bar' + (pct == null ? " indet" : "") + '"><i' + (pct != null ? ' style="width:' + Math.max(4, pct) + '%"' : "") + "></i></div></div></div>");
   }
 
-  function storyboardHtml(j, open) {
-    var cards = (j.storyboard && j.storyboard.cards) || [];
-    return '<details class="cr-sb"' + (open ? " open" : "") + "><summary>View full storyboard</summary><ol>" + cards.map(function (c, i) {
-      var line = (j.script && j.script[BEAT_LINE[c.beat]]) || "";
-      var pic = c.beat === "black_cta" ? "Black end card" : c.picture;
-      return "<li><b>" + (i + 1) + "</b><span>" + (line ? "<q>" + esc(line) + "</q>" : "") + '<span class="pic">' + esc(pic) + "</span></span></li>";
-    }).join("") + "</ol></details>";
-  }
-
-  function linesHtml(j, pre) {
-    return [["question", "Question"], ["teaser", "Teaser · optional"], ["answer", "Punchline"], ["cta", "End card"]].map(function (r) {
-      return '<label class="cr-ln"><span>' + r[1] + '</span><input type="text" id="' + pre + r[0] + '" maxlength="120" value="' + esc((j.script || {})[r[0]] || "") + '"></label>';
-    }).join("");
-  }
-  function editSheetHtml(j, free) {
-    return '<dialog class="cr-sheet" id="ed-sheet" aria-labelledby="ed-h"><div class="cr-sheet-in"><h2 id="ed-h">Edit script</h2>' +
-      '<div class="cr-lines">' + linesHtml(j, "ed-") + "</div>" +
-      '<p class="err" id="ed-err" role="alert"></p><button class="cr-cta" id="ed-go" type="button">Remake preview</button>' +
-      '<p class="cr-fine">' + free + " free change" + (free === 1 ? "" : "s") + ' left</p><button class="cr-link" id="ed-x" type="button">Cancel</button></div></dialog>';
-  }
-
   function previewHtml(j) {
     var free = Math.max(0, j.sb_changes_left || 0);
-    var first = ((j.storyboard && j.storyboard.cards) || [])[0];
-    var anim = !!j.animating;
-    // ruthi 2026-12-14: it must be obvious this is a preview, and the sketch must never pass for the video
-    var tag = '<span class="cr-tag' + (j.preview && !anim ? "" : " sketch") + '">' + (j.preview && !anim ? "Preview · opening only" : "Rough sketch · not the video") + "</span>";
-    var stage = j.preview
-      ? '<div class="cr-stage cr-pv">' + tag + '<video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video>' +
-        '<div class="cr-pv-end" id="pv-end" hidden><b>That was the preview.</b><span>The full video plays your whole script, ends on your end card, and has no preview label.</span><button class="cr-link" id="pv-again" type="button">Watch again</button></div></div>'
-      : '<div class="cr-stage cr-pv">' + tag + (first && first.sketch ? first.sketch : "") + "</div>";
-    if (anim) free = 0;   // edits wait until the real animation is in
+    // ruthi 2026-12-14: it must be obvious this is a preview
+    var tag = '<span class="cr-tag">Preview · opening only</span>';
+    var stage = '<div class="cr-stage cr-pv">' + tag + '<video id="pv-v" controls playsinline preload="auto" src="' + api + "/api/job/" + token + "/preview/" + j.preview + '"></video>' +
+      '<div class="cr-pv-end" id="pv-end" hidden><b>That was the preview.</b><span>The full video plays your whole script, ends on your end card, and has no preview label.</span><button class="cr-link" id="pv-again" type="button">Watch again</button></div></div>';
     return "<h1>Your free preview</h1>" +
-      '<p class="cr-pv-sub">' + (anim ? "Rough sketch only, it is not what your video looks like. The real animated preview replaces it in about a minute." : "The first few seconds of your reel. Pay to get the whole thing.") + "</p>" +
+      '<p class="cr-pv-sub">' + "The first few seconds of your reel. Pay to get the whole thing." + "</p>" +
       (j.message ? '<p class="notice">' + esc(j.message) + "</p>" : "") +
-      (anim ? previewBarHtml(j) : "") + stage +
+      stage +
       '<div class="cr-actions"><button class="vp-edit" id="pv-chg" type="button"' + (free ? "" : " disabled") + ">" + PENCIL + "<span>Edit video</span>" +
         '<small>' + (free ? free + " free change" + (free === 1 ? "" : "s") : "No free changes left") + "</small></button></div>" +
       (OWNER_Q && !ownerKey() ? '<div class="cr-sb" style="padding:16px;margin-top:16px"><label for="ak" style="font-weight:800">Owner password (skips payment here)</label>' +
         '<input type="password" id="ak" autocomplete="current-password" style="width:100%;margin:8px 0"><button class="cr-sec" id="ak-go" type="button">Save</button></div>' : "") +
-      '<div class="cr-buy"><button class="cr-cta" id="get" type="button"' + (anim ? " disabled" : "") + ">" + (anim ? "Finishing your preview..." : "Generate full video · $" + (j.price || 3)) + "</button>" +
+      '<div class="cr-buy"><button class="cr-cta" id="get" type="button">Generate full video · $' + (j.price || 3) + "</button>" +
       '<p class="err" id="pay-err" role="alert"></p></div>' +
       // one box for every change, in their own words (ruthi 2026-12-14)
       (free ? '<dialog class="cr-sheet vp-sheet" id="chg-sheet" aria-labelledby="chg-h"><div class="cr-sheet-in">' +
         '<div class="vp-sh-top"><h2 id="chg-h">Edit video</h2><span class="vp-left">' + free + " free change" + (free === 1 ? "" : "s") + ' left</span>' +
         '<button class="vp-x" id="chg-x" type="button" aria-label="Close">&times;</button></div>' +
         '<label for="chg" class="vp-ask">What should we change?</label>' +
-        '<div class="vp-chips" role="group" aria-label="Ideas">' + EDIT_CHIPS.map(function (c, i) { return '<button type="button" class="vp-chip" data-chip="' + i + '">' + esc(c[0]) + "</button>"; }).join("") + "</div>" +
+        chipsHtml(EDIT_CHIPS) +
         '<textarea id="chg" maxlength="400" placeholder="Say it like you\'d text a friend. For example: make the punchline funnier, put him in a kitchen."></textarea>' +
         '<p class="err" id="chg-err" role="alert"></p><button class="vp-go" id="chg-go" type="button">Remake my preview</button>' +
         '<p class="vp-note">Takes about a minute. Uses 1 free change.</p></div></dialog>' : "");
@@ -154,25 +137,29 @@
       '<div class="cr-stage"><video controls playsinline preload="metadata" src="' + src + '"></video></div>' +
       '<div style="margin-top:18px"><a class="cr-cta" href="' + src + '?download=1" download>Download video</a></div>' +
       (j.fixes_left > 0
-        ? '<div class="cr-actions"><button class="cr-sec" type="button" data-fix="visual">Change visual</button><button class="cr-sec" type="button" data-fix="script">Edit script</button></div>' +
-          '<p class="cr-left">' + j.fixes_left + " revision" + (j.fixes_left === 1 ? "" : "s") + " left, included</p>"
-        : '<p class="cr-left">You used both revisions.</p>') +
+        ? '<div class="cr-actions"><button class="vp-edit" id="fx-open" type="button">' + PENCIL + "<span>Edit video</span><small>" + j.fixes_left + " free change" + (j.fixes_left === 1 ? "" : "s") + " left</small></button></div>"
+        : '<p class="cr-left">No free changes left.</p>') +
       '<p style="text-align:center;margin:6px 0 0"><a class="cr-link" href="./">Create another</a></p>' +
-      (j.fixes_left > 0 ? '<dialog class="cr-sheet" id="fix-sheet" aria-labelledby="fix-h"><div class="cr-sheet-in"><h2 id="fix-h">Change visual</h2>' +
-        '<div id="fix-lines" class="cr-lines" hidden>' + [["question", "Question", 70], ["teaser", "Teaser", 70], ["answer", "Punchline", 70], ["cta", "End card", 70]].map(function (r) {
-          return '<label class="cr-ln"><span>' + r[1] + '</span><input type="text" id="fl-' + r[0] + '" maxlength="' + r[2] + '" value="' + esc((j.script || {})[r[0]] || "") + '"></label>';
-        }).join("") + "</div>" +
-        '<label for="fix" class="cr-fine" id="fix-hint" style="text-align:left"></label>' +
-        '<textarea id="fix" maxlength="280"></textarea><p class="err" id="fix-err" role="alert"></p>' +
-        '<button class="cr-cta" id="fix-go" type="button">Remake my video</button><p class="cr-fine">Uses 1 of your ' + j.fixes_left + ' revisions</p>' +
-        '<button class="cr-link" id="fix-x" type="button">Cancel</button></div></dialog>' : "");
+      (j.fixes_left > 0 ? '<dialog class="cr-sheet vp-sheet" id="fix-sheet" aria-labelledby="fix-h"><div class="cr-sheet-in">' +
+        '<div class="vp-sh-top"><h2 id="fix-h">Edit video</h2><span class="vp-left">' + j.fixes_left + " free change" + (j.fixes_left === 1 ? "" : "s") + ' left</span>' +
+        '<button class="vp-x" id="fix-x" type="button" aria-label="Close">&times;</button></div>' +
+        '<label for="fix" class="vp-ask">What should we change?</label>' + chipsHtml(FIX_CHIPS) +
+        '<textarea id="fix" maxlength="400" placeholder="Say it like you\'d text a friend. For example: slower voice, put a cat on the sofa."></textarea>' +
+        '<p class="err" id="fix-err" role="alert"></p><button class="vp-go" id="fix-go" type="button">Fix my video</button>' +
+        '<p class="vp-note">Takes about a minute. Uses 1 free change.</p></div></dialog>' : "");
     return h;
   }
 
   function render(j) {
     var h = "", st = j.status;
     // no sketch on screen (ruthi 2026-12-14): keep the loading card until the real animated preview is in
-    if (st === "storyboarding" || (st === "storyboard_ready" && (j.drawing || j.animating || !j.preview))) {
+    try { if (j.script) sessionStorage.setItem("sf_edit", JSON.stringify(j.script)); } catch (e) {}   // before any state, so "Try again" can refill the form
+    var again = '<a class="cr-cta" href="./?edit=1#make">Try again</a>';
+    if (st === "storyboard_ready" && j.preview_failed) {
+      h += "<h1>Your shit hit a snag.</h1>" + cardHtml("We couldn't make this preview", "Sometimes the drawing robot trips. Try again, or change your words.") + '<div class="cr-buy">' + again + "</div>";
+    } else if (isStuck(j)) {
+      h += "<h1>Your shit is taking shape.</h1>" + cardHtml("This is taking longer than usual", "Try again, or come back to this page in a few minutes.") + '<div class="cr-buy">' + again + "</div>";
+    } else if (isLoading(j)) {
       h += "<h1>Your shit is taking shape.</h1>" + placeholderHtml("Making your free preview", j.progress || { label: "Writing the plan" }, "preview") + previewBarHtml(j);
     } else if (st === "storyboard_ready") {
       h += previewHtml(j);
@@ -181,18 +168,19 @@
     } else if (st === "done") {
       h += doneHtml(j);
     } else if (st === "too_long") {
-      h += "<h1>A bit too long</h1><p class=\"notice bad\">" + esc(j.message) + '</p><div class="cr-actions"><button class="cr-sec" id="pv-edit" type="button">Edit script</button></div>' + editSheetHtml(j, Math.max(0, j.sb_changes_left || 0));
+      h += "<h1>Your video is too long.</h1>" + cardHtml("Over 20 seconds", "Your words take longer than 20 seconds. Make them a bit shorter.") +
+        '<div class="cr-actions"><a class="vp-edit" href="./?edit=1#make">' + PENCIL + "<span>Shorten my words</span></a></div>";
     } else if (st === "failed") {
       h += "<h1>We couldn't finish this one</h1><p class=\"notice bad\">" + esc(j.message) + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     } else {
       h += "<h1>We can't make this one</h1><p class=\"notice bad\">" + esc(j.message || "Try a different joke.") + '</p><p><a class="cr-sec" href="./">Start a new one</a></p>';
     }
-    try { if (j.script) sessionStorage.setItem("sf_edit", JSON.stringify(j.script)); } catch (e) {}
     var step = { storyboarding: 2, storyboard_ready: 2, rendering: 3, done: 4 }[st];
     app.innerHTML = (step ? stepsHtml(step) : "") + h;
     if (document.getElementById("cr-quip") && !quipTimer) quipTimer = setInterval(quipTick, 2800);
     if ($("cr-pct") && !pctTimer) pctTimer = setInterval(pctTick, 500);
     if (st === "storyboard_ready" && !j.drawing && !j.animating) { try { sessionStorage.removeItem(t0Key); } catch (e) {} }
+    var back = $("back"); if (back) back.hidden = !!(j.paid || st === "rendering" || st === "done");
     wire(j);
   }
 
@@ -220,37 +208,21 @@
       pv.onplay = function () { pend.hidden = true; };
       $("pv-again").onclick = function () { pend.hidden = true; pv.currentTime = 0; pv.play().catch(function () {}); };
     }
-    var es = sheet("ed-sheet");
-    if (es && $("pv-edit")) {
-      $("pv-edit").onclick = function () { es.open(); $("ed-question").focus(); };
-      $("ed-x").onclick = es.close;
-      $("ed-go").onclick = function () {
-        var b = $("ed-go"), err = $("ed-err"), body = {};
-        ["question", "teaser", "answer", "cta"].forEach(function (k) { body[k] = $("ed-" + k).value.trim(); });
-        b.disabled = true; b.textContent = "Sending..."; err.textContent = "";
-        fetch(api + "/api/job/" + token + "/script", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-          .then(function (r) { return r.json(); }).then(function (d) {
-            b.disabled = false; b.textContent = "Remake preview";
-            if (d.errors) {
-              var e = d.errors, names = { question: "Question", teaser: "Teaser", answer: "Punchline", cta: "End card" };
-              err.textContent = Array.isArray(e) ? e.join(" ") : Object.keys(e).map(function (k) { return (names[k] ? names[k] + ": " : "") + e[k].join(" "); }).join(" ");
-              return;
-            }
-            es.close(); poll(true);
-          }).catch(function () { b.disabled = false; b.textContent = "Remake preview"; err.textContent = "Couldn't reach the factory. Try again."; });
-      };
-    }
-    var cs = sheet("chg-sheet");
-    if (cs && $("pv-chg")) {
-      $("pv-chg").onclick = function () { cs.open(); $("chg").focus(); };
-      $("chg-x").onclick = cs.close;
-      document.querySelectorAll(".vp-chip").forEach(function (b) {
+    var cs = sheet("chg-sheet"), fs = sheet("fix-sheet");
+    // the preview and the done page each have one "Edit video" sheet: same markup, different chips and endpoint
+    function wireSheet(sh, openId, closeId, areaId, chips) {
+      if (!sh || !$(openId)) return;
+      $(openId).onclick = function () { sh.open(); $(areaId).focus(); };
+      $(closeId).onclick = sh.close;
+      document.querySelectorAll("#" + areaId + "-sheet .vp-chip").forEach(function (b) {
         b.onclick = function () {
-          var t = $("chg"), add = EDIT_CHIPS[+b.getAttribute("data-chip")][1];
+          var t = $(areaId), add = chips[+b.getAttribute("data-chip")][1];
           t.value = (t.value.trim() ? t.value.trim() + " " : "") + add; t.focus(); t.setSelectionRange(t.value.length, t.value.length);
         };
       });
     }
+    wireSheet(cs, "pv-chg", "chg-x", "chg", EDIT_CHIPS);
+    wireSheet(fs, "fx-open", "fix-x", "fix", FIX_CHIPS);
     var akg = $("ak-go");
     if (akg) akg.onclick = function () { try { localStorage.setItem("sf_ak", $("ak").value.trim()); } catch (e) {} render(j); };
     var g = $("get");
@@ -272,7 +244,7 @@
     } else if (g) {
       g.onclick = function () { checkout(g); };   // straight to checkout: price and terms are on the button
     }
-    function ask(btnId, areaId, errId, path) {
+    function ask(btnId, areaId, errId, path, sh) {
       var b = $(btnId); if (!b) return;
       b.onclick = function () {
         var t = $(areaId).value.trim(), err = $(errId);
@@ -280,50 +252,14 @@
         b.disabled = true; err.textContent = "";
         post(path, { text: t }).then(function (d) {
           b.disabled = false;
-          if (d.errors) { err.textContent = d.errors.join(" "); return; }
-          if (cs) cs.close();
+          if (d.errors || d.error) { err.textContent = d.errors ? [].concat(d.errors).join(" ") : d.error; return; }
+          if (sh) sh.close();
           poll(true);
         }).catch(function () { b.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
       };
     }
-    ask("chg-go", "chg", "chg-err", "/api/job/" + token + "/change");
-    var fs = sheet("fix-sheet"), fixMode = "visual";
-    var FIX = {
-      visual: ["Change visual", "Say what to change in the picture. We remake the video.", "Make the toilet bigger and put a cat on the sofa."],
-      script: ["Edit script", "Anything about how George says it? (optional)", "Say the punchline slower."]
-    };
-    document.querySelectorAll("[data-fix]").forEach(function (b) {
-      b.onclick = function () {
-        fixMode = b.getAttribute("data-fix"); var f = FIX[fixMode];
-        $("fix-h").textContent = f[0]; $("fix-hint").textContent = f[1]; $("fix").placeholder = f[2];
-        $("fix-lines").hidden = fixMode !== "script"; $("fix").style.minHeight = fixMode === "script" ? "64px" : "";
-        fs.open(); (fixMode === "script" ? $("fl-question") : $("fix")).focus();
-      };
-    });
-    if (fs) $("fix-x").onclick = fs.close;
-    var fg = $("fix-go");
-    if (fg) fg.onclick = function () {
-      var t = $("fix").value.trim(), err = $("fix-err"), text;
-      if (fixMode === "script") {
-        var names = { question: "Question", teaser: "Teaser", answer: "Punchline", cta: "End card" }, changed = [];
-        Object.keys(names).forEach(function (k) {
-          var v = $("fl-" + k).value.trim();
-          if (v !== ((j.script || {})[k] || "").trim()) changed.push(names[k] + ': "' + v + '"');
-        });
-        if (!changed.length && !t) { err.textContent = "Change a line or tell us how George should say it."; return; }
-        text = (changed.length ? "Use these new lines exactly. " + changed.join("; ") + ". " : "") + (t ? "Voice: " + t : "");
-        if (text.length > 420) { err.textContent = "That's a lot at once. Change fewer lines in this revision."; return; }
-      } else {
-        if (!t) { err.textContent = "Write what should change."; return; }
-        text = "Picture: " + t;
-      }
-      fg.disabled = true; err.textContent = "";
-      post("/api/job/" + token + "/fix", { text: text }).then(function (d) {
-        fg.disabled = false;
-        if (d.errors) { err.textContent = d.errors.join(" "); return; }
-        fs.close(); poll(true);
-      }).catch(function () { fg.disabled = false; err.textContent = "Couldn't reach the factory. Try again."; });
-    };
+    ask("chg-go", "chg", "chg-err", "/api/job/" + token + "/change", cs);
+    ask("fix-go", "fix", "fix-err", "/api/job/" + token + "/fix", fs);
     var ft = $("feat"), hd = $("handle"), hw = $("feat-handle");
     function saveFeat() { post("/api/job/" + token + "/feature", { ok: ft.checked, handle: hd ? hd.value : "" }); }
     if (ft) { ft.onchange = function () { if (hw) hw.hidden = !ft.checked; saveFeat(); }; if (hd) hd.onchange = saveFeat; }
@@ -334,7 +270,7 @@
     if (!api || !token) { app.innerHTML = '<h1>Demo mode</h1><p class="sub">Open this page from your video link.</p>'; return; }
     get("/api/job/" + token).then(function (j) {
       if (j.error) { app.innerHTML = '<h1>Link not found</h1><p class="sub">Check your email for the right link.</p>'; return; }
-      var sig = JSON.stringify([j.status, j.drawing, j.animating, j.preview, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message]);
+      var sig = JSON.stringify([j.status, j.drawing, j.animating, j.preview, j.progress && [j.progress.label, j.progress.pct], j.versions && j.versions.length, j.sb_changes_left, j.fixes_left, j.message, j.preview_failed, j.paid, isStuck(j)]);
       var busy = document.activeElement && document.activeElement.tagName === "TEXTAREA" && document.activeElement.value;
       var sheetOpen = document.querySelector("dialog[open]");
       if (force || (sig !== last && !busy && !sheetOpen)) { last = sig; render(j); }
