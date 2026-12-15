@@ -296,3 +296,8 @@ a.vp-edit, a.vp-edit:hover { text-decoration: none; }
 @keyframes bts-ok { 0%, 45% { opacity: 0; } 46%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bts *, .bts-s { animation: none !important; transition: none; } .bts-note, .bts-ok, .bts-plop, .bts-snap { opacity: 1; } }
 .cr-stage.cr-compact .bts { margin-top: 4px; }
+/* "Create another" on the done page: a real button, gold so it stands out (ruthi 2026-12-15) */
+.vp-another { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin-top: 12px; border: 2px solid var(--ink); border-radius: 999px; background: #F4C451; color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; text-decoration: none; box-shadow: 0 5px 0 var(--ink); transition: transform .1s ease, box-shadow .1s ease; }
+.vp-another span { font-size: 1.4rem; line-height: 1; }
+.vp-another:hover { background: #F7CF6B; text-decoration: none; }
+.vp-another:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }

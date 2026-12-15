@@ -208,7 +208,7 @@
       (j.fixes_left > 0
         ? '<div class="cr-actions"><button class="vp-edit" id="fx-open" type="button">' + PENCIL + "<span>Edit video</span><small>" + j.fixes_left + " free change" + (j.fixes_left === 1 ? "" : "s") + " left</small></button></div>"
         : '<p class="cr-left">No free changes left.</p>') +
-      '<p style="text-align:center;margin:6px 0 0"><a class="cr-link" href="./">Create another</a></p>' +
+      '<a class="vp-another" href="./"><span aria-hidden="true">+</span> Create another</a>' +
       (j.fixes_left > 0 ? '<dialog class="cr-sheet vp-sheet" id="fix-sheet" aria-labelledby="fix-h"><div class="cr-sheet-in">' +
         '<div class="vp-sh-top"><h2 id="fix-h">Edit video</h2><span class="vp-left">' + j.fixes_left + " free change" + (j.fixes_left === 1 ? "" : "s") + ' left</span>' +
         '<button class="vp-x" id="fix-x" type="button" aria-label="Close">&times;</button></div>' +
